@@ -16,6 +16,12 @@
 #
 # ----------------------------------------------------------------------
 
+# Prevent direct execution
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    echo "❌ This script is a shared module and must be sourced, not executed directly."
+    exit 99
+fi
+
 # Timestamp function (always prints, no newline)
 timestamp() {
     echo -n "$(date '+%Y-%m-%d %H:%M:%S')"
@@ -71,4 +77,14 @@ log_block_verbose_ts() {
         log_ts "$line"
       done
     fi
+}
+
+# ----------------------------------------------------------------------
+# 📄 Utility: Surface captured test output location (if verbose mode)
+# ----------------------------------------------------------------------
+
+print_test_log_location() {
+  if [[ -n "${BEARGREASE_TEST_OUTPUT_FILE:-}" ]]; then
+    log_ts "📄 Full test logs captured at: $BEARGREASE_TEST_OUTPUT_FILE"
+  fi
 }
