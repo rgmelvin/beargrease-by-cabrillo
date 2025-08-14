@@ -1174,230 +1174,49 @@ log_ts "✅ IDL check passed for '$PROGRAM_NAME'. metadata.address = $EMBEDDED_I
 # ----------------------------------------------------------------------
 # 🧪 Step 7.6: Diagnostic Checks Before Wait-for-Program
 # ----------------------------------------------------------------------
-# These diagnostics are designed to verify consistency and readiness
-# before invoking the log-based indexing probe (`wait-for-program.ts`).
+# Purpose
+#   Lightweight, advisory diagnostics to confirm our program ID plumbing
+#   looks sane before invoking the log-based probe (wait-for-program.ts).
 #
-# Covered checks:
-#   • IDL metadata.address    - Must contain a valid programId (authoritative)
-#   • Test file               - Should NOT contain static `programId` assignments
-#   • Anchor.toml             - [programs.localnet] should match deployed program
+# What this checks (read-only; WARN only):
+#   • IDL (authoritative): reads .metadata.address via jq.
+#   • lib.rs: extracts declare_id!(...) with an awk buffer that tolerates
+#     newlines and CRLF; falls back to a grep+sed one-liner for visibility.
+#   • Anchor.toml: scans [programs.localnet] with a block-scoped awk parser
+#     that tolerates whitespace, Windows CR, and inline comments (# or ;).
+#   • Tests: flags non-comment static `programId` references in the main test file.
 #
-# Notes:
-#   • Uses `jq` for JSON (IDL) to avoid brittle awk JSON parsing.
-#   • TOML probe uses a small, block-scoped awk (non-JSON).
-#   • Mismatches warn (do not hard-fail). Step 7.4 performs the actual patching. Step 7.5 verifies.
+# Outputs
+#   • Prints the detected IDs (IDL/lib.rs/TOML) and warns on mismatches.
+#   • Shows any raw lines inside [programs.localnet] and pretty-prints that block.
+#
+# Behavior & guarantees
+#   • Never hard-fails. Step 7.4 performs the actual patch; Step 7.5 verifies.
+#   • This step is purely diagnostic to make issues obvious when they occur.
+#
+# Implementation notes
+#   • Avoids \s in regex (uses explicit [ \t]) for portability.
+#   • Strips CRs to handle Windows-style files.
+#   • Inline TOML comments are stripped before key=value parsing.
+#
+# Skip control
+#   • Set --skip-diagnostics (or SKIP_DIAGNOSTICS=true) to bypass this step.
 # ----------------------------------------------------------------------
 
 if [[ "${SKIP_DIAGNOSTICS:-false}" == "true" ]]; then
   log_ts "⚙️ Skipping Step 7.6 diagnostics due to --skip-diagnostics flag."
 else
-  log_ts "🧪 === DIAGNOSTIC: IDL Program ID ==="
-
-  # Inputs expected from earlier steps:
-  #   PROGRAM_NAME        e.g., "placebo"
-  #   IDL_PATH            e.g., "$PROJECT_ROOT/target/idl/placebo.json"
-  #   PROJECT_ROOT        repo root
-  #   Optional:
-  #   ANCHOR_TOML_PATH    path to Anchor.toml (defaults to ./Anchor.toml below)
-  
-  _ANCHOR_TOML_FILE="${ANCHOR_TOML_PATH:-Anchor.toml}"
-
-  if [[ ! -f "${IDL_PATH}" ]]; then
-    log_ts "❌ IDL not found at expected path: ${IDL_PATH}"
-    log_block <<EOF
-💡 NEXT STEPS:
-    • Rebuild to regenerate the IDL:
-        anchor build
-    • Verify Step 7.4 succeeded in logs (earlier in this run):
-        look for: "✅ Program ID patch succeeded."
-    • Verify Step 7.5 succeeded in logs:
-        look for: "✅ IDL check passed for '<program>'. metadata.address = <ID>"
-    • Confirm the file now exists:
-        ${IDL_PATH}
-EOF
-    # Advisory only - Step 7.5 already hard-failed if IDL was missing
+  CHECK_DIAG_SCRIPT="$SCRIPTS_DIR/diagnostics/check-program-consistency.sh"
+  if [[ -x "$CHECK_DIAG_SCRIPT" ]]; then
+    "$CHECK_DIAG_SCRIPT" \
+      --program "$PROGRAM_NAME" \
+      --project-root "$PROJECT_ROOT" \
+      --anchor-toml "$ANCHOR_TOML_PATH" \
+      --idl "$IDL_PATH" \
+      --update-id-script "$UPDATE_ID_SCRIPT" \
+      ${VERBOSE:+--verbose} || true
   else
-    # 1. Read programId from IDL via jq (authoritative)
-    IDL_PROG_ID="$(jq -r '.metadata.address // empty' "${IDL_PATH}" 2>/dev/null || true)"
-    if [[ -z "${IDL_PROG_ID}" || "${IDL_PROG_ID}" == "null" ]]; then
-      log_ts "❌ Could not read .metadata.address from IDL via jq: ${IDL_PATH}"
-      log_block <<EOF
-💡 NEXT STEPS:
-    • Confirm lib.rs has a valid declare_id!(...).
-    • Re-run the patch:
-        ${UPDATE_ID_SCRIPT}
-    • Verify success in logs:
-        "✅ Program ID patch succeeded." then "✅ IDL check passed for '<program>' ..."
-    • Inspect raw IDL:
-        jq . "${IDL_PATH}"
-EOF
-    else
-      log_ts "📦 IDL Program ID: ${IDL_PROG_ID}"
-    fi
-  fi
-
-  # 2. (Best-effort) Read programId from lib.rs declare_id!
-  LIB_RS_PATH="${PROJECT_ROOT}/programs/${PROGRAM_NAME}/src/lib.rs"
-  LIB_RS_PROG_ID=""
-  if [[ -f "${LIB_RS_PATH}" ]]; then
-    # Make parsing robust to newlines and CRLF by concatenating lines and stripping \r
-    LIB_RS_PROG_ID="$(
-      awk '
-        { gsub(/\r/, ""); buf = buf $0 }
-        END { if (match(buf, /declare_id!\s*\(\s*"([1-9A-HJ-NP-Za-km-z]{32,44})"\s*\)\s*;?/, m)) { print m[1] }
-        }
-      ' "${LIB_RS_PATH}" 2>/dev/null || true
-    )"
-    if [[ -z "${LIB_RS_PROG_ID}" ]]; then
-      FIRST_DECL_LINE="$(grep -n 'declare_id!(' "${LIB_RS_PATH}" 2>/dev/null | head -n1 || true)"
-      if [[ -n "$FIRST_DECL_LINE" ]]; then
-        log_verbose_ts "📄 declare id! line: ${FIRST_DECL_LINE}"
-        LIB_RS_PROG_ID="$(printf '%s\n' "$FIRST_DECL_LINE" | sed -E 's/.*"([1-9A-HJ-NP-Za-km-z]{32,44})".*/\1/')"
-      fi
-    fi
-    if [[ -n "${LIB_RS_PROG_ID}" ]]; then
-      log_verbose_ts "📄 lib.rs declare_id!: ${LIB_RS_PROG_ID}"
-    else
-      log_verbose_ts "📄 lib.rs declare_id! not found or not parseable in: ${LIB_RS_PATH}"
-      if command -v grep >/dev/null 2>&1; then
-        RAW_DECLARE_LINE="$(grep -nE 'declare_id![ \t]*\(' "${LIB_RS_PATH}" | head -n 1 || true)"
-        [[ -n "$RAW_DECLARE_LINE" ]] && log_verbose_ts "🔎 raw: ${RAW_DECLARE_LINE}"
-      fi
-    fi
-  else
-    log_verbose_ts "📄 lib.rs not present at: ${LIB_RS_PATH}"
-  fi
-
-  # 3. (Best-effort) Read programId from Anchor.toml [programs.localnet]
-  TOML_PROG_ID=""
-  if [[ -f "${_ANCHOR_TOML_FILE}" ]]; then
-    TOML_PROG_ID="$(
-      awk -v prog="${PROGRAM_NAME}" '
-        BEGIN {
-          gsub(/\r/, "", prog)
-          gsub(/^[ \t]+|[ \t]+$/, "", prog)
-          prog_lc = tolower(prog)
-          inblk = 0
-        }
-        { gsub(/\r$/, "") }
-        /^[ \t]*\[[ \t]*programs\.localnet[ \t]*\][ \t]*([#;].*)?$/ { inblk=1; next }
-        inblk && /^[ \t]*\[[^]]+\][ \t]*([#;].*)?$/                 { inblk=0 }    # allow comments on next section
-        inblk {
-          line=$0
-          sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line)
-          sub(/[ \t]*[#;].*$/, "", line)  # strip inline comments
-          if (line == "") next
-          if (match(line, /^([A-Za-z0-9_.-]+)[ \t]*=[ \t]*"([^"]+)"/, m)) {
-            key=m[1]; val=m[2]
-            if (tolower(key) == prog_lc) { print val; exit }
-          }
-        }
-      ' "${_ANCHOR_TOML_FILE}" 2>/dev/null || true
-    )"
-    if [[ -n "${TOML_PROG_ID}" ]]; then
-      log_verbose_ts "📝 Anchor.toml program id: ${TOML_PROG_ID}"
-    else
-      log_verbose_ts "📝 Anchor.toml program id not found under [programs.localnet] for '${PROGRAM_NAME}'."
-      if [[ -f "${_ANCHOR_TOML_FILE}" ]]; then
-        awk '
-          /^[ \t]*\[[ \t]*programs\.localnet[ \t]*\][ \t]*([#;].*)?$/ { inblk=1; next }
-          inblk && /^[ \t]*\[[^]]+\][ \t]*$/    { inblk=0 }
-          inblk && $0 !~ /^[ \t]*([#;]|$)/      { printf("🔎 raw: %d: %s\n", NR, $0) }
-        ' "${_ANCHOR_TOML_FILE}" | while IFS= read -r line; do
-          log_verbose_ts "$line"
-        done
-      fi
-    fi
-  else
-    log_verbose_ts "📝 Anchor.toml not present at: ${_ANCHOR_TOML_FILE}"
-  fi
-
-  # 4. Compare (warn only) + 💡 NEXT STEPS
-  if [[ -n "${IDL_PROG_ID:-}" && -n "${LIB_RS_PROG_ID:-}" && "${LIB_RS_PROG_ID}" != "${IDL_PROG_ID}" ]]; then
-    log_ts "⚠️ Mismatch: IDL (${IDL_PROG_ID}) vs lib.rs (${LIB_RS_PROG_ID}). Step 7.4 should have patched both."
-    log_block <<EOF
-💡 NEXT STEPS:
-    • Re-run the program ID patch:
-        ${UPDATE_ID_SCRIPT}
-    • Verify success in logs:
-        "✅ Program ID patch succeeded." then "✅ IDL check passed for '<program>' ..."
-    • Confirm lib.rs contains the expected declare_id! value:
-        ${LIB_RS_PATH}
-EOF
-  fi
-  if [[ -n "${IDL_PROG_ID:-}" && -n "${TOML_PROG_ID:-}" && "${TOML_PROG_ID}" != "${IDL_PROG_ID}" ]]; then
-    log_ts "⚠️ Mismatch: IDL (${IDL_PROG_ID}) vs Anchor.toml (${TOML_PROG_ID})."
-    log_block <<EOF
-💡 NEXT STEPS:
-    • Re-run the program ID patch:
-        ${UPDATE_ID_SCRIPT}
-    • Verify success in logs:
-        "✅ Program ID patch succeeded." then "✅ IDL check passed for '<program>' ..."
-    • Verify [programs.localnet] entry for '${PROGRAM_NAME}' IN:
-        ${_ANCHOR_TOML_FILE}
-EOF
-  fi
-
-  # 5. Check test files for static programId
-  log_ts "🧪 === DIAGNOSTIC: Checking for static programId in test file ==="
-  TEST_FILE_PATH=""
-  for CANDIDATE in \
-    "${PROJECT_ROOT}/tests/${PROGRAM_NAME}.test.mts" \
-    "${PROJECT_ROOT}/tests/${PROGRAM_NAME}.test.ts" \
-    "${PROJECT_ROOT}/tests/${PROGRAM_NAME}.spec.ts" \
-    "${PROJECT_ROOT}/tests/${PROGRAM_NAME}.spec.mts"
-  do
-    if [[ -f "${CANDIDATE}" ]]; then
-      TEST_FILE_PATH="${CANDIDATE}"
-      break
-    fi
-  done
-
-  if [[ -f "${TEST_FILE_PATH}" ]]; then
-    # Heuristic: look for 'programId' ignoring obvious comment-only lines
-    if grep -nE '^[ \t]*[^/].*programId' "${TEST_FILE_PATH}" >/dev/null 2>&1; then
-      log_ts "⚠️ Possible static programId reference found in: ${TEST_FILE_PATH}"
-      grep -nE '^[ \t]*[^/].*programId' "${TEST_FILE_PATH}" | awk '{print "    "$0}'
-      log_block <<EOF
-💡 NEXT STEPS:
-    • Remove hard-coded programId from tests and let Beargrease inject via IDL.
-    • If you must override, ensure it matches the deployed ID:
-        ${IDL_PROG_ID:-<unknown>}
-    • Verify success in logs:
-        "✅ Program ID patch succeeded." then "✅ IDL check passed for '<program>' ..."
-    • Re-run:
-        ./beargrease/scripts/run-tests.sh --verbose
-EOF
-    else
-      log_ts "✔ No non-comment programId references found in: ${TEST_FILE_PATH}"
-    fi
-  else
-    log_ts "ℹ️ No known test file found under ${PROJECT_ROOT}/tests for '${PROGRAM_NAME}'."
-  fi
-
-  # 6. Show [programs.localnet] block (advisory)
-  log_ts "🧪 === DIAGNOSTIC: Anchor.toml [programs.localnet] ==="
-  LOCALNET_BLOCK="$(
-    awk '
-      { gsub(/\r$/, "") }       # Remove CR
-      BEGIN { inblk=0 }
-      /^[ \t]*\[[ \t]*programs\.localnet[ \t]*\][ \t]*([#;].*)?$/ { inblk=1; next }
-      inblk && /^[ \t]*\[[^]]+\][ \t]*([#;].*)?$/                 { inblk=0 }     #allow comments on next section
-      inblk {
-        line=$0
-        sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line)
-        sub(/[ \t]*[#;].*$/, "", line)    # strip inline comments
-        if (line != "") print line
-      }
-    ' "${_ANCHOR_TOML_FILE}" 2>/dev/null || true
-  )"
-
-  if [[ -z "${LOCALNET_BLOCK}" ]]; then
-    log_ts "ℹ️ No entries detected under [programs.localnet]."
-    log_ts "   (Not fatal; IDL.metadata.address is set. Anchor.toml should remain authoritative.)"
-  else
-    log_ts "📝 Detected entries under [programs.localnet]:"
-    log_block <<<"$LOCALNET_BLOCK"
+    log_ts "⚠️ Missing $CHECK_DIAG_SCRIPT. Skipping diagnostics."
   fi
 fi
 
