@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#shellcheck shell-bash
+#shellcheck shell=bash
 
 # ----------------------------------------------------------------------
 # 🐻 Beargrease Helper: ensure-node-dep.sh
