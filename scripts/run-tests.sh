@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+set -E
 
 # ----------------------------------------------------------------------
 # 🐻 Beargrease Test Harness Orchestrator (run-tests.sh)
@@ -148,6 +149,14 @@ fi
 
 log_verbose_ts "bootstrap: run-tests.sh early logging online"
 
+# Ensure minimal fallbacks exist until logging.sh is sourced
+if ! declare -F log_ts >/dev/null 2>&1; then
+  log_ts() { printf '[%s] %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$*"; }
+fi
+if ! declare -F log >/dev/null 2>&1; then
+  log() { printf '%s\n' "$*"; }
+fi
+
 # ----------------------------------------------------------------------
 # 🕒 Step 1.2: Execution Timer Initialization
 # ----------------------------------------------------------------------
@@ -182,6 +191,9 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"   # Directory containing this script
 BEARGREASE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"         # Root of Beargrease (where scripts/ lives)
 
+# Re-sync LIB_DIR now that SCRIPT_DIR is absolute
+LIB_DIR="$SCRIPT_DIR/shared"
+
 # Resolve project root: the parent of beargrease/, unless user explicitly set PROJECT_ROOT
 if [[ -n "${PROJECT_ROOT:-}" ]]; then
   PROJECT_ROOT="$(cd "$PROJECT_ROOT" && pwd)"
@@ -190,7 +202,7 @@ else
   if [[ -f "$CANDIDATE/Anchor.toml" ]]; then
     PROJECT_ROOT="$CANDIDATE"
   else
-    log_ts "❌ Could not find Anchor.toml at expected project root: $CANDIDATE/anchor.toml"
+    log_ts "❌ Could not find Anchor.toml at expected project root: $CANDIDATE/Anchor.toml"
     log_ts "   Beargrease expects Anchor.toml in the parent of beargrease/."
     exit $EXIT_ANCHOR_TOML_MISSING
   fi
@@ -492,7 +504,7 @@ if [[ -z "${CI:-}" && "$VERBOSE" == "true" ]]; then
   log_ts "✅ Extended diagnostics complete."
   log
 else
-  log_ts "ℹ️ Skipping extended diagnostics (CI mode or --verbose not set)."
+  log_verbose_ts "ℹ️ Skipping extended diagnostics (CI mode or --verbose not set)."
   log ""
 fi
 
@@ -751,7 +763,7 @@ EOF
     /^[ \t]*\[[^]]+\][ \t]*$/   { if (inside) { if (!seen_cluster) print "cluster = \"localnet\""; if (!seen_wallet) print "wallet = \"" w "\""; inside=0 } ; print; next }
     {
       if (inside) {
-        if ($0 ~ /^[[ \t]*cluster[ \t]*=/) { print "cluster = \"localnet\""; seen_cluster=1; next }
+        if ($0 ~ /^[ \t]*cluster[ \t]*=/) { print "cluster = \"localnet\""; seen_cluster=1; next }
         if ($0 ~ /^[ \t]*wallet[ \t]*=/)  { print "wallet = \"" w "\"";     seen_wallet=1;  next }
       }
       print
@@ -767,7 +779,7 @@ EOF
   fi
 
   # Sanity-check only if the file was changed
-  if ! grep -qE '^[[ \t]*\[provider\][ \t]*$' "$ANCHOR_TOML_PATH"; then
+  if ! grep -qE '^[ \t]*\[provider\][ \t]*$' "$ANCHOR_TOML_PATH"; then
     log_ts "❌ Post-edit check: [provider] block missing; reverting."
     [[ -f "${ANCHOR_TOML_PATH}.BAK" ]] && cp -a "${ANCHOR_TOML_PATH}.BAK" "$ANCHOR_TOML_PATH" || true
     exit $EXIT_ANCHOR_TOML_MISSING
@@ -790,7 +802,7 @@ log_ts "🔌 ANCHOR_PROVIDER_URL set to: $ANCHOR_PROVIDER_URL"
 log_ts "🔍 Effective RPC for Anchor (env override): ${ANCHOR_PROVIDER_URL:-<unset>}"
 # Show Solana CLI context
 if command -v solana >/dev/null 2>&1; then  
-  SOLANA_URL=$(solana config get 2>/dev/null | awk -F': ' '/RPC_URL/{print $2}')
+  SOLANA_URL=$(solana config get 2>/dev/null | awk -F': *' '/^RPC_URL/{print $2}')
   log_ts "🔍 Solana CLI RPC (solana config): ${SOLANA_URL:-<unknown>}"
 fi
 
@@ -808,7 +820,7 @@ fi
 if [[ -n "${CI:-}" ]]; then
   log_ts "💼 CI mode detected. Wallet funding script will no-op if a pre-funded wallet is injected."
 else 
-  log_ts "💼 Local mode detected. Verifying and airdropping SOL to test wallet if needed."
+  log_verbose_ts "💼 Local mode detected. Verifying and airdropping SOL to test wallet if needed."
 fi
 
 log_ts "💰 Funding deploy wallet (test-user)..."
@@ -1012,10 +1024,10 @@ fi
 # Determine fallback default per environment
 if [[ -n "${CI:-}" ]]; then
   DEFAULT_SLEEP=40
-  log_ts "🧪 CI mode detected."
+  log_verbose_ts "🧪 CI mode detected."
 else
   DEFAULT_SLEEP=2
-  log_ts "🧪 Local mode detected."
+  log_verbose_ts "🧪 Local mode detected."
 fi
 
 # Apply override or fallback
@@ -1116,7 +1128,27 @@ log_ts "🔍 Verifying program name and IDL metadata..."
 # Assumes structure:
 # [programs.localnet]
 # my_program = "..."
-PROGRAM_NAME=$(grep -A1 '\[programs.localnet\]' "$ANCHOR_TOML_PATH" | grep -v '\[programs.localnet\]' | cut -d'=' -f1 | xargs)
+PROGRAM_NAME="$(
+  awk '
+    BEGIN{inblk=0}
+    { sub(/\r$/, "") }  # strip CR
+    /^[ \t]*\[[ \t]*programs\.localnet[ \t]*\][ \t]*([#;].*)?$/ { inblk=1; next }
+    inblk && /^[ \t]*\[[^]]+\][ \t]*([#;].*)?$/                 { inblk=0 }
+    inblk {
+      line=$0
+      sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line)
+      sub(/[ \t]*[#;].*$/, "", line)
+      if (line == "") next
+      n = split(line, kv, "=")
+      if (n >= 2) {
+        key = kv[1]; sub(/[ \t]+$/, "", key)
+        sub(/^[ \t]+/, "", key)
+        if (match(key, /^"(.*)"$/, m)) key=m[1]
+        print key; exit
+      }
+    }
+  ' "$ANCHOR_TOML_PATH"
+)"
 
 if [[ -z "$PROGRAM_NAME" ]]; then
   log_ts "❌ Could not determine program name from Anchor.toml."
@@ -1257,6 +1289,7 @@ unset WAIT_FOR_PROGRAM_EXIT || true
 if ! node -e 'require.resolve("@coral-xyz/anchor")' >/dev/null 2>&1; then
   if [[ -z "${CI:-}" && -t 1 ]]; then
     PM="$(_detect_pkg_manager)"
+    [[ "$VERBOSE" == "true" ]] && log_verbose_ts "🧰 Detected package manager: $PM"
     case "$PM" in
       pnpm) INSTALL_CMD="pnpm add -D @coral-xyz/anchor" ;;
       yarn) INSTALL_CMD="yarn add -D @coral-xyz/anchor" ;;
@@ -1476,6 +1509,7 @@ case "${TEST_RUNNER:-}" in
   *)
     if [[ -f "package.json" ]] && [[ "$(jq -r '.scripts.test // empty' < package.json)" != "" ]]; then
       PM="$(_detect_pkg_manager)"
+      [[ "$VERBOSE" == "true" ]] && log_verbose_ts "🧰 Detected package manager: $PM"
       TEST_COMMAND="$PM test"
       TEST_COMMAND_DESC="Detected test script in package.json; using $PM"
     else
@@ -1505,14 +1539,14 @@ print_test_log_location
 if [[ $TEST_EXIT_CODE -ne 0 ]]; then
   log_block <<'EOF'
 💡 NEXT STEPS:
-    1. Review sthe test failure output above (or open the captured log if --log-tests was used).
+    1. Review the test failure output above (or open the captured log if --log-tests was used).
     2. Common causes:
           • Application logic or assertion failures
           • TypeScript / ESM loader issues in your test setup
           • Validator not fully ready (increase --sleep or re-run)
     3. Try running locally with verbose diagnostics:
           ./beargrease/scripts/run-tests.sh --verbose
-    4. If using TuypeScript tests, confirm your PM + lockfile alignment:
+    4. If using TypeScript tests, confirm your PM + lockfile alignment:
           • Stay on yarn: remove package-lock.json, commit yarn.lock
           • or use npm:   remove yarn.lock, commit package-lock.json
     5. Re-run the tests after addressing the above.
@@ -1673,7 +1707,7 @@ fi
 # ----------------------------------------------------------------------
 
 if [ -z "${CI:-}" ]; then
-  log_ts "🔎 Local mode detected. Running final diagnostics before volume cleanup."
+  log_verbose_ts "🔎 Local mode detected. Running final diagnostics before volume cleanup."
 
   if [[ "$VERBOSE" == "true" ]]; then
     log_ts "🩺 Performing validator diagnostics via $DIAG_SCRIPT (verbose mode)..."
@@ -1739,10 +1773,8 @@ EOF
   fi
 
   log_ts "🏁 Local mode teardown completed without error."
-  exit 0
 else
   log_ts "⚙️ CI mode detected. Skipping local-only final diagnostics and volume cleanup."
-  exit 0
 fi  # end: if [ -z "${CI:-}" ]
 
 # ----------------------------------------------------------------------
