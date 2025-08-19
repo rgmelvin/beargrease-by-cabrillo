@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
-set -E
+set -uo pipefail
 
 # ----------------------------------------------------------------------
 # 🐻 Beargrease Test Harness Orchestrator (run-tests.sh)
@@ -77,27 +76,70 @@ set -E
 # DO NOT use numeric values directly elsewhere in the script.
 # ----------------------------------------------------------------------
 
-EXIT_SUCCESS=0                            # Normal completion
-EXIT_VALIDATOR_HEALTHCHECK_FAILED=21      # Validator did not become healthy (RPC or getHealth failed)
-EXIT_VALIDATOR_CONFLICT=25                # Manually started validator container found
-EXIT_UPDATE_PROGRAM_ID_FAILED=705         # update-program-id.sh failed (file write/syntax)
-EXIT_WALLET_NOT_FOUND=27                  # No wallet file found in expected locations
-EXIT_WALLET_SETUP_FAILED=28               # Wallet setup failure
-EXIT_ANCHOR_TOML_MISSING=29               # Anchor.toml not found at expected path
-EXIT_SHARED_MODULE_MISSING=31             # Missing shared module or CLI dependency
-EXIT_VERSION_METADATA_MISSING=32          # Missing version metadata script or file
-EXIT_HELP_DISPLAYED=33                    # --help requested (caller printed help)
-EXIT_VERSION_DISPLAYED=34                 # --version requested (caller printed version)
-EXIT_DEPENDENCY_MISSING=36                # One or more required CLI tools missing
-EXIT_ANCHOR_BUILD_FAILED=701              # anchor build failed (Step 7.1)
-EXIT_ANCHOR_DEPLOY_FAILED=702             # anchor deploy failed (step 7.2)
-EXIT_ANCHOR_IDL_REFRESH_FAILED=703        # post-deploy anchor build failed (Step 7.2)
-EXIT_PROGRAM_VERIFICATION_FAILED=704      # Step 7.5: name/IDL/address verification failed
-EXIT_WAIT_FOR_PROGRAM_SCRIPT_MISSING=720  # wait-for-program.ts missing
-EXIT_WAIT_FOR_PROGRAM_FAILURE=721         # Script ran, logs not detected in time
-EXIT_WAIT_FOR_PROGRAM_SHUTDOWN=722        # Failure → emergency shutdown succeeded
-EXIT_EMERGENCY_SHUTDOWN_FAILED=723        # Emergency shutdown ran but failed
-EXIT_EMERGENCY_SCRIPT_MISSING=724         # emergency-shutdown.sh missing
+EXIT_SUCCESS=0                              # Normal completion
+EXIT_VALIDATOR_HEALTHCHECK_FAILED=21        # Validator did not become healthy (RPC or getHealth failed)
+EXIT_VALIDATOR_CONFLICT=25                  # Manually started validator container found
+EXIT_PROJECT_ROOT_UNAVAILABLE=26            # Project root path not accessible
+EXIT_WALLET_NOT_FOUND=27                    # No wallet file found in expected locations
+EXIT_WALLET_SETUP_FAILED=28                 # Wallet setup failure
+EXIT_ANCHOR_TOML_MISSING=29                 # Anchor.toml not found at expected path
+EXIT_WALLET_FUNDING_FAILED=30               # Wallet airdrop/funding step failed
+EXIT_SHARED_MODULE_MISSING=31               # Missing shared module or CLI dependency
+EXIT_VERSION_METADATA_MISSING=32            # Missing version metadata script or file
+EXIT_HELP_DISPLAYED=33                      # --help requested (caller printed help)
+EXIT_VERSION_DISPLAYED=34                   # --version requested (caller printed version)
+EXIT_VALIDATOR_SHUTDOWN_FAILED=35           # shutdown-validator.sh failed (Step 9.1)
+EXIT_DEPENDENCY_MISSING=36                  # One or more required CLI tools missing
+EXIT_DIAGNOSTICS_FAILED=37                  # Final diagnostics failed (Step 11.1)
+EXIT_VOLUME_CLEANUP_FAILED=38               # Volume cleanup failed (Step 11.2)
+EXIT_WALLET_CLEANUP_FAILED=39               # CI wallet cleanup failed (Step 10.1)
+EXIT_TEST_COMMAND_UNRESOLVED=40             # No test command could be resolved
+EXIT_ANCHOR_BUILD_FAILED=101                # anchor build failed (Step 7.1)
+EXIT_ANCHOR_DEPLOY_FAILED=102               # anchor deploy failed (step 7.2)
+EXIT_ANCHOR_IDL_REFRESH_FAILED=103          # post-deploy anchor build failed (Step 7.2)
+EXIT_PROGRAM_VERIFICATION_FAILED=104        # Step 7.5: name/IDL/address verification failed
+EXIT_UPDATE_PROGRAM_ID_FAILED=105           # update-program-id.sh failed (file write/syntax)
+EXIT_RPC_UNREACHABLE=110                    # RPC never became reachable
+EXIT_VALIDATOR_UNHEALTHY_AFTER_RETRIES=111  # getHealth never returned ok
+EXIT_CURL_FAILURE=112                       # curl failed during health check
+EXIT_WAIT_FOR_PROGRAM_SCRIPT_MISSING=120    # wait-for-program.ts missing
+EXIT_WAIT_FOR_PROGRAM_FAILURE=121           # Script ran, logs not detected in time
+EXIT_WAIT_FOR_PROGRAM_SHUTDOWN=122          # Failure → emergency shutdown succeeded
+EXIT_EMERGENCY_SHUTDOWN_FAILED=123          # Emergency shutdown ran but failed
+EXIT_EMERGENCY_SCRIPT_MISSING=124           # emergency-shutdown.sh missing
+
+readonly \
+EXIT_SUCCESS \
+EXIT_VALIDATOR_HEALTHCHECK_FAILED \
+EXIT_VALIDATOR_CONFLICT \
+EXIT_PROJECT_ROOT_UNAVAILABLE \
+EXIT_WALLET_NOT_FOUND \
+EXIT_WALLET_SETUP_FAILED \
+EXIT_ANCHOR_TOML_MISSING \
+EXIT_WALLET_FUNDING_FAILED \
+EXIT_SHARED_MODULE_MISSING \
+EXIT_VERSION_METADATA_MISSING \
+EXIT_HELP_DISPLAYED \
+EXIT_VERSION_DISPLAYED \
+EXIT_VALIDATOR_SHUTDOWN_FAILED \
+EXIT_DEPENDENCY_MISSING \
+EXIT_DIAGNOSTICS_FAILED \
+EXIT_VOLUME_CLEANUP_FAILED \
+EXIT_WALLET_CLEANUP_FAILED \
+EXIT_TEST_COMMAND_UNRESOLVED \
+EXIT_ANCHOR_BUILD_FAILED \
+EXIT_ANCHOR_DEPLOY_FAILED \
+EXIT_ANCHOR_IDL_REFRESH_FAILED \
+EXIT_PROGRAM_VERIFICATION_FAILED \
+EXIT_UPDATE_PROGRAM_ID_FAILED \
+EXIT_RPC_UNREACHABLE \
+EXIT_VALIDATOR_UNHEALTHY_AFTER_RETRIES \
+EXIT_CURL_FAILURE \
+EXIT_WAIT_FOR_PROGRAM_SCRIPT_MISSING \
+EXIT_WAIT_FOR_PROGRAM_FAILURE \
+EXIT_WAIT_FOR_PROGRAM_SHUTDOWN \
+EXIT_EMERGENCY_SHUTDOWN_FAILED \
+EXIT_EMERGENCY_SCRIPT_MISSING
 
 # ----------------------------------------------------------------------
 # 📖 Exit Code Usage Map (for Reference Only)
@@ -105,20 +147,41 @@ EXIT_EMERGENCY_SCRIPT_MISSING=724         # emergency-shutdown.sh missing
 # Maps symbolic constants to numeric codes and usage locations.
 # Maintainers: update this table as codes are added or reassigned.
 # ----------------------------------------------------------------------
-# | Constant Name                      | Code | Description                                     |  Step             |
-# |------------------------------------|------|-------------------------------------------------|-------------------|
-# | EXIT_SUCCESS                       |  0   | All steps completed successfully                |  Global           |
-# | EXIT_VALIDATOR_HEALTHCHECK_FAILED  |  21  | Validator failed health check (RPC/ getHealth)  |  [Step 5.2]       |
-# | EXIT_VALIDATOR_CONFLICT            |  25  | Manually started validator container found      |  [Step 3.3]       |
-# | EXIT_WALLET_NOT_FOUND              |  27  | No wallet found in expected paths               |  [Step 6.2.1]     |
-# | EXIT_WALLET_SETUP_FAILED           |  28  | Wallet setup failure                            |  [Step 6.1]       |
-# | EXIT_ANCHOR_TOML_MISSING           |  29  | Anchor.toml not found at expected path          |  [Step 6.2.2]     |
-# | EXIT_SHARED_MODULE_MISSING         |  31  | Missing shared module or CLI dependency         |  [Step 2.3]       |
-# | EXIT_VERSION_METADATA_MISSING      |  32  | Missing version metadata script or file         |  [Step 2.4]       |
-# | EXIT_HELP_DISPLAYED                |  33  | --help displayed and exit                       |  [Step 2.5]       |
-# | EXIT_VERSION_DISPLAYED             |  34  | --version displayed and exit                    |  [Step 2.5]       |
-# | EXIT_DEPENDENCY_MISSING            |  36  | One or more required CLI tools missing          |  [Step 3.4]       |
-# | EXIT_ANCHOR_BUILD_FAILED           |  701 | anchor build failed                             |  [Step 7.1]       |
+# | Constant Name                          | Code | Description                                    | Step    |
+# |----------------------------------------|------|------------------------------------------------|---------|
+# | EXIT_SUCCESS                           | 0    | All steps completed successfully               | Global  |
+# | EXIT_VALIDATOR_HEALTHCHECK_FAILED      | 21   | Validator failed health check (RPC/ getHealth) | 5.2     |
+# | EXIT_VALIDATOR_CONFLICT                | 25   | Manually started validator container found     | 3.3     |
+# | EXIT_PROJECT_ROOT_UNAVAILABLE          | 26   | Project root path not accessible               | 2.2/6.2 |
+# | EXIT_WALLET_NOT_FOUND                  | 27   | No wallet found in expected paths              | 6.2/7.2 |
+# | EXIT_WALLET_SETUP_FAILED               | 28   | Wallet setup failure                           | 6.1     |
+# | EXIT_ANCHOR_TOML_MISSING               | 29   | Anchor.toml not found at expected path         | 2.1/6.2 |
+# | EXIT_WALLET_FUNDING_FAILED             | 30   | Wallet airdrop/funding step failed             | 6.3     |
+# | EXIT_SHARED_MODULE_MISSING             | 31   | Missing shared module or CLI dependency        | 2.3     |
+# | EXIT_VERSION_METADATA_MISSING          | 32   | Missing version metadata script or file        | 2.4     |
+# | EXIT_HELP_DISPLAYED                    | 33   | --help displayed and exit                      | 2.5     |
+# | EXIT_VERSION_DISPLAYED                 | 34   | --version displayed and exit                   | 2.5     |
+# | EXIT_VALIDATOR_SHUTDOWN_FAILED         | 35   | shutdown-validator.sh failed                   | 9.1     |
+# | EXIT_DEPENDENCY_MISSING                | 36   | One or more required CLI tools missing         | 3.4     |
+# | EXIT_DIAGNOSTICS_FAILED                | 37   | Final diagnostics script failed                | 11.1    |
+# | EXIT_VOLUME_CLEANUP_FAILED             | 38   | Volume cleanup script failed                   | 11.2    |
+# | EXIT_WALLET_CLEANUP_FAILED             | 39   | CI wallet cleanup failed                       | 10.1    |
+# | EXIT_TEST_COMMAND_UNRESOLVED           | 40   | No test command could be resolved              | 8.1     |
+# | (passthrough) EXIT_DOCKER_DOWN_FAILURE | 52   | docker compose down failed (start-validator)   | 5.1     |
+# | (passthrough) EXIT_DOCKER_UP_FAILURE   | 53   | docker compose up failed (start-validator)     | 5.1     |
+# | EXIT_ANCHOR_BUILD_FAILED               | 101  | anchor build failed                            | 7.1     |
+# | EXIT_ANCHOR_DEPLOY_FAILED              | 102  | anchor deploy failed                           | 7.2     |
+# | EXIT_ANCHOR_IDL_REFRESH_FAILED         | 103  | Post-deploy anchor build (IDL refresh) failed  | 7.2     |
+# | EXIT_PROGRAM_VERIFICATION_FAILED       | 104  | Program name/IDL/address verification failed   | 7.5     |
+# | EXIT_UPDATE_PROGRAM_ID_FAILED          | 105  | update-program-id.sh failed                    | 7.4     |
+# | EXIT_RPC_UNREACHABLE                   | 110  | RPC never became reachable                     | 5.2     |
+# | EXIT_VALIDATOR_UNHEALTHY_AFTER_RETRIES | 111  | getHealth never returned ok                    | 5.2     |
+# | EXIT_CURL_FAILURE                      | 112  | curl failed during health check                | 5.2     |
+# | EXIT_WAIT_FOR_PROGRAM_SCRIPT_MISSING   | 120  | wait-for-program.ts missing                    | 7.7     |
+# | EXIT_WAIT_FOR_PROGRAM_FAILURE          | 121  | wait-for-program.ts failed (no logs detected)  | 7.8     |
+# | EXIT_WAIT_FOR_PROGRAM_SHUTDOWN         | 122  | Failure → emergency shutdown succeeded         | 7.8     |
+# | EXIT_EMERGENCY_SHUTDOWN_FAILED         | 123  | Emergency shutdown ran but failed              | 7.8     |
+# | EXIT_EMERGENCY_SCRIPT_MISSING          | 124  | emergency-shutdown.sh not found                | 7.8     |
 #
 # ----------------------------------------------------------------------
 
@@ -131,13 +194,13 @@ EXIT_EMERGENCY_SCRIPT_MISSING=724         # emergency-shutdown.sh missing
 # Provides a minimal fallback log_verbose_ts for early execution.
 # ----------------------------------------------------------------------
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
-LIB_DIR="$SCRIPT_DIR/shared"  
+EARLY_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
+EARLY_LIB_DIR="$EARLY_SCRIPT_DIR/shared"  
 
 if ! declare -F log_verbose_ts >/dev/null 2>&1; then
-  if [[ -f "$LIB_DIR/fallback_log_verbose_ts.sh" ]]; then
+  if [[ -f "$EARLY_LIB_DIR/fallback_log_verbose_ts.sh" ]]; then
   # shellcheck source=../scripts/shared/fallback_log_verbose_ts.sh
-  . "$LIB_DIR/fallback_log_verbose_ts.sh"
+  . "$EARLY_LIB_DIR/fallback_log_verbose_ts.sh"
   else
     # Fallback: ensures minimal logging before the full environment is sourced
     log_verbose_ts() {
@@ -190,9 +253,6 @@ fi
 # Directories
 SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"   # Directory containing this script
 BEARGREASE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"         # Root of Beargrease (where scripts/ lives)
-
-# Re-sync LIB_DIR now that SCRIPT_DIR is absolute
-LIB_DIR="$SCRIPT_DIR/shared"
 
 # Resolve project root: the parent of beargrease/, unless user explicitly set PROJECT_ROOT
 if [[ -n "${PROJECT_ROOT:-}" ]]; then
@@ -263,12 +323,60 @@ for SHARED_MODULE in \
   "$BEARGREASE_ROOT/scripts/shared/check_dependencies.sh"
 do
   if [[ ! -f "$SHARED_MODULE" ]]; then
-    echo "[FATAL] Missing shared module: $SHARED_MODULE"
-    echo "💡 Ensure Beargrease is checked out correctly and all scripts exist."
+    log_ts "❌ Missing shared module: $SHARED_MODULE"
+    log_ts "💡 Ensure Beargrease is checked out correctly and all scripts exist."
     exit $EXIT_SHARED_MODULE_MISSING
   fi
   source "$SHARED_MODULE"
 done
+
+# Early bootstrap vars no longer needed
+unset  -v EARLY_SCRIPT_DIR EARLY_LIB_DIR
+
+# --- Additional Beargrease helpers (sourced) ---
+for HELPER in \
+  "$SCRIPTS_DIR/ensure-provider.sh" \
+  "$SCRIPTS_DIR/verify-program-id.sh" \
+  "$SCRIPTS_DIR/shared/ensure-node-dep.sh" \
+  "$SCRIPTS_DIR/shared/test_runner.sh" \
+  "$SCRIPTS_DIR/shared/emergency_trap.sh"
+do
+  if [[ ! -f "$HELPER" ]]; then
+    log_ts "❌ Missing helper: $HELPER"
+    exit $EXIT_SHARED_MODULE_MISSING
+  fi
+  # shellcheck disable=SC1090
+  source "$HELPER"
+done
+
+# --- Require helper functions (hard fail if missing) ---
+required_funcs=(
+    ensure_provider
+    verify_program_id
+    ensure_node_dep
+    resolve_test_command
+    print_test_log_location
+    install_emergency_trap
+)
+
+for fn in "${required_funcs[@]}"; do
+  if ! declare -F "$fn" >/dev/null 2>&1; then
+    log_ts "❌ Missing required helper function: $fn. Update helpers and re-run."
+    exit $EXIT_SHARED_MODULE_MISSING
+  fi
+done
+
+# --- Tiny error helpers (explicit, -e free) ---
+must() {
+    local code="$1"; shift
+    "$@"; local rc=$?
+    if (( rc != 0 )); then
+      log_ts "❌ $* failed (exit $rc)"
+      exit "$code"
+    fi
+}
+try() { "$@"; }              # try <cmd...> (no exit; just returns status)
+
 
 # ----------------------------------------------------------------------
 # 📝 Step 2.4: Version Metadata Injection
@@ -321,6 +429,13 @@ set -- "${ARGS[@]}"             # Replace $@ with parsed args for remainder of s
 
 log_verbose_ts "Parsed CLI arguments (post-parse): ${ARGS[*]}"
 
+# Optional: warn if an ERR trap is present (we don't rely on it)
+if [[ "$VERBOSE" == "true" ]]; then
+  if [[ -n "$(trap -p ERR)" ]]; then
+    log_ts "⚠️ An ERR trap is installed; run-tests.sh does not enable errtrace. This is intentional."
+  fi
+fi
+
 # ----------------------------------------------------------------------
 # 📝 STEP 3: VALIDATOR CONFLICT DETECTION & CLEANUP
 # ----------------------------------------------------------------------
@@ -336,31 +451,14 @@ log_verbose_ts "Parsed CLI arguments (post-parse): ${ARGS[*]}"
 # a symbolic exit constant, to avoid masking the true root cause of failure.
 # ----------------------------------------------------------------------
 
-emergency_cleanup() {
-  local EXIT_CODE=$?
+# Install standardized emergency shutdown trap
+install_emergency_trap "$EMERGENCY_SCRIPT"
 
-  # No action on clean exit
-  if [[ $EXIT_CODE -eq 0 ]]; then
-    return
-  fi
-
-  # Do not run emergency shutdown for intentional, non-error exits
-  if [[ "$EXIT_CODE" -eq "${EXIT_HELP_DISPLAYED:-33}" || "$EXIT_CODE" -eq "${EXIT_VERSION_DISPLAYED:-34}"  ]]; then
-    return
-  fi
-
-  # Honor --no-emergency-shutdown when the failure was the wait-for-program probe (721)
-  if [[ "${NO_EMERGENCY_SHUTDOWN:-false}" == "true" && "$EXIT_CODE" -eq "${EXIT_WAIT_FOR_PROGRAM_FAILURE:-721}" ]]; then
-    log_ts "ℹ️ Skipping emergency cleanup ( --no-emergency-shutdown set, exit $EXIT_CODE )."
-    return
-  fi
-
-  # Default: perform emergency cleanup
-    log_ts "🚨 Emergency cleanup triggered (exit code $EXIT_CODE)."
-    "$EMERGENCY_SCRIPT" || true
-}
-
-trap emergency_cleanup EXIT
+# --verbose: confirm trap installation (prints active handlers)
+if [[ "$VERBOSE" == "true" ]]; then
+  log_verbose_ts "Trap install verification (EXIT/INT/TERM/HUP/QUIT):"
+  trap -p EXIT INT TERM HUP QUIT | sed 's/^/  /'
+fi
 
 # ----------------------------------------------------------------------
 # 📝 Step 3.2: Version & Environment Diagnostics
@@ -376,7 +474,7 @@ else
   log_ts "🐻 Beargrease Version: $BEARGREASE_VERSION"
 fi
 
-log "ℹ️ Use './scripts/run-tests.sh --verbose' to show volume cleanup evidence (Local Mode Only)"
+log "ℹ️ Use '$0 --verbose' to show volume cleanup evidence (Local Mode Only)"
 log "📁 Project root: $PROJECT_ROOT"
 log "📁 Beargrease root: $BEARGREASE_ROOT"
 log ""
@@ -438,7 +536,10 @@ fi
 #   EXIT_DEPENDENCY_MISSING - One or more required CLI tools not found in PATH
 # ----------------------------------------------------------------------
 
-check_dependencies jq docker curl sed anchor tee solana node
+check_dependencies jq docker curl sed anchor solana node
+if [[ -n "${BEARGREASE_TEST_OUTPUT_FILE:-}" ]]; then
+  check_dependencies tee
+fi
 
 # Soft check for tsx: we use `npx tsx`, so a global binary is not required.
 # If neither PATH nor a local install is present, log a heads-up (no-fail).
@@ -448,7 +549,7 @@ if ! command -v tsx >/dev/null 2>&1 && [[ ! -x "$PROJECT_ROOT/node_modules/.bin/
 fi
 
 # If auto-create a wallet, make sure solana-keygen is available
-if [[ "$AUTO_WALLET" == "true" ]]; then
+if [[ "${AUTO_WALLET:-false}" == "true" ]]; then
   check_dependencies solana-keygen
 fi
 
@@ -470,6 +571,9 @@ fi
 
 BEARGREASE_TEST_OUTPUT_FILE="${BEARGREASE_TEST_OUTPUT_FILE:-}"
 TEST_EXIT_CODE=0
+
+SKIP_TESTS=false
+FINAL_EXIT_CODE=""
 
 # ----------------------------------------------------------------------
 # 📝 Step 3.7: Log Transition from Preflight to Main Logic Flow
@@ -519,9 +623,9 @@ fi
 # start-validator.sh script, which manages Docker lifecycle.
 #
 # Exit Code Reference (passed through from start-validator.sh):
-#   • 21  - Validator health check failure
-#   • 52  - Docker down failure
-#   • 53  - Docker up failure
+#   • 21  - (EXIT_VALIDATOR_HEALTHCHECK_FAILED)
+#   • 52  - (EXIT_DOCKER_DOWN_FAILURE)
+#   • 53  - (EXIT_DOCKER_UP_FAILURE)
 # ----------------------------------------------------------------------
 
 log_ts "🔧 Launching Solana validator container (solana-test-validator) via Docker..."
@@ -558,26 +662,40 @@ log_ts "✅ Solana validator container started successfully."
 #   - Provides port diagnostics and retry guidance.
 #
 # Exit Code Reference:
-#   21  - Validator failed health check (RPC or getHealth unavailable).
+#   EXIT_VALIDATOR_HEALTHCHECK_FAILED=21        - Fallback: generic validator health-check failure
+#   EXIT_RPC_UNREACHABLE=110                    - RPC unreachable (passthrough from wait-for-validator.sh)
+#   EXIT_VALIDATOR_UNHEALTHY_AFTER_RETRIES=111  - Validator unhealthy after retries (passthrough)
+#   EXIT_CURL_FAILURE=112                       - curl failure during health check (passthrough)
+#   EXIT_EMERGENCY_SHUTDOWN_FAILED=123          - Emergency shutdown failed
+#   EXIT_EMERGENCY_SCRIPT_MISSING=124           - emergency-shutdown.sh missing
 # ----------------------------------------------------------------------
 
 log_ts "⏳ Waiting for validator readiness..."
 # Ask wait-for-validator.sh to print the exact resolved tuning (flags/env/defaults), then log it
-if TUNE_LINE="$(BEARGREASE_PRINT_TUNING_LINE=1 "$WAIT_FOR_VALIDATOR_SCRIPT" 2>/dev/null)"; then
+if TUNE_LINE="$(BEARGREASE_PRINT_TUNING_LINE=1 "$WAIT_FOR_VALIDATOR_SCRIPT" "${ARGS[@]}" 2>/dev/null)"; then
   [[ -n "$TUNE_LINE" ]] && log_verbose_ts "$TUNE_LINE"
 fi
 
-"$WAIT_FOR_VALIDATOR_SCRIPT"
+"$WAIT_FOR_VALIDATOR_SCRIPT" "${ARGS[@]}"
 WAIT_FOR_VALIDATOR_EXIT=$?
 
 if [[ $WAIT_FOR_VALIDATOR_EXIT -ne 0 ]]; then
   log_ts "🧾 wait-for-validator.sh exited with code: $WAIT_FOR_VALIDATOR_EXIT"
   log_ts "🛑 Validator failed health check. Triggering emergency shutdown..."
 
-  "$EMERGENCY_SCRIPT" "${ARGS[@]}"
-  EMERGENCY_SHUTDOWN_EXIT=$?
+  if [[ -x "$EMERGENCY_SCRIPT" ]]; then
+    "$EMERGENCY_SCRIPT" "${ARGS[@]}"
+    EMERGENCY_SHUTDOWN_EXIT=$?
 
-  log_ts "ℹ️ Emergency shutdown completed (exit code: $EMERGENCY_SHUTDOWN_EXIT)"
+    if [[ $EMERGENCY_SHUTDOWN_EXIT -ne 0 ]]; then
+      log_ts "❌ Emergency shutdown failed (exit $EMERGENCY_SHUTDOWN_EXIT)."
+      exit $EXIT_EMERGENCY_SHUTDOWN_FAILED
+    fi
+    log_ts "ℹ️ Emergency shutdown completed successfully."
+  else
+    log_ts "❌ Missing emergency-shutdown.sh at: $EMERGENCY_SCRIPT"
+    exit $EXIT_EMERGENCY_SCRIPT_MISSING
+  fi
 
   log_block <<EOF
 💡 NEXT STEPS:
@@ -589,6 +707,9 @@ if [[ $WAIT_FOR_VALIDATOR_EXIT -ne 0 ]]; then
           lsof -i :8900 -sTCP:LISTEN
 
        If you see a process using these ports, stop it with:
+          kill <PID>
+
+          Only if needed, stop the process with:
           kill -9 <PID>
 
       Replace <PID> with the actual process ID shown in the output.
@@ -597,8 +718,16 @@ if [[ $WAIT_FOR_VALIDATOR_EXIT -ne 0 ]]; then
         ./scripts/run-tests.sh
 EOF
 
-  log_ts "❌ Validator did not become healthy. Exiting with code 21."
-  exit $EXIT_VALIDATOR_HEALTHCHECK_FAILED
+  case $WAIT_FOR_VALIDATOR_EXIT in
+    $EXIT_RPC_UNREACHABLE|$EXIT_VALIDATOR_UNHEALTHY_AFTER_RETRIES|$EXIT_CURL_FAILURE)
+      log_ts "❌ Validator did not become healthy. Exiting with code $WAIT_FOR_VALIDATOR_EXIT."
+      exit $WAIT_FOR_VALIDATOR_EXIT
+      ;;
+    *)
+      log_ts "❌ Validator did not become healthy. Exiting with code $EXIT_VALIDATOR_HEALTHCHECK_FAILED."
+      exit $EXIT_VALIDATOR_HEALTHCHECK_FAILED
+      ;;
+  esac
 fi
 
 log_ts "✅ Validator is healthy. Proceeding with tests..."
@@ -621,13 +750,7 @@ log_ts "✅ Validator is healthy. Proceeding with tests..."
 #   28  - Wallet setup failure (init-wallet.sh failed)
 # ----------------------------------------------------------------------
 
-"$INITIALIZE_WALLET_SCRIPT"
-INIT_WALLET_EXIT=$?
-
-if [[ $INIT_WALLET_EXIT -ne 0 ]]; then
-  log_ts "🛑 Wallet initialization failed (exit code: $INIT_WALLET_EXIT)."
-  exit $EXIT_WALLET_SETUP_FAILED
-fi
+must "$EXIT_WALLET_SETUP_FAILED" "$INITIALIZE_WALLET_SCRIPT"
 
 # ----------------------------------------------------------------------
 # 💼 Step 6.2: Configure Wallet Environment and Anchor.toml
@@ -636,175 +759,20 @@ fi
 # Also sets ANCHOR_PROVIDER_URL to target the local validator.
 #
 # On failure:
-#   - Exits with code 28 if no valid wallet file is found.
+#   - Exits with code 27 if no valid wallet file is found.
 #   - Exits with code 29 if Anchor.toml is missing or unreadable.
 #
 # Exit Code Reference:
-#   28  - Wallet not found (neither .wallet/id.json nor .ledger/test-user.json)
+#   27  - Wallet not found (neither .wallet/id.json nor .ledger/test-user.json)
 #   29  - Anchor.toml not found at expected path
 # ----------------------------------------------------------------------
 
-# 📂 Step 6.2.0: Ensure that we are in the project root.
-cd "$PROJECT_ROOT"
-
-# 🔧 Step 6.2.0.1: Auto-create a local wallet if missing (guarded by --auto-wallet)
-# Only in local mode (never in CI). Creates .wallet/id.json if neither an injected
-# CI wallet nor a .ledger test wallet is present.
-if [[ -z "${CI:-}" && "$AUTO_WALLET" == "true" ]]; then
-  # Only generate if neither location already exists
-  if [[ ! -f ".wallet/id.json" && ! -f ".ledger/wallets/test-user.json" ]]; then
-    log_ts "🔑 --auto-wallet enabled and no wallet found. Creating a local wallet at .wallet/id.json ..."
-    mkdir -p ".wallet"
-    # Generate without BIP39 passphrase for simple local dev;
-    # --silent suppresses mnemonicc output; permissions tightened after.
-    if solana-keygen new \
-        --no-bip39-passphrase \
-        --silent \
-        -o ".wallet/id.json"; then
-      chmod 600 ".wallet/id.json" || true
-      log_ts "✅ Local wallet generated at .wallet/id.json"
-    else
-      log_ts "❌ Failed to generate local wallet with solana-keygen."
-      log_block <<EOF
-💡 NEXT STEPS:
-    1. Ensure 'solana-keygen' is installed and on your PATH.
-        • Try: solana --version
-    2. Generate manually as a fallback:
-        • mkdir -p .wallet
-        • solana-keygen new --no-bip39-passphrase -o .wallet/id.json
-    3. Re-run:
-       ./scripts/run-tests.sh --auto-wallet
-EOF
-      exit $EXIT_WALLET_SETUP_FAILED
-    fi
-  else
-    log_ts "ℹ️ --auto-wallet requested but a wallet already exists. Skipping generation."
-  fi
+if ! ensure_provider "$PROJECT_ROOT"; then
+  exit $?
 fi
-
-# 🗄️ Step 6.2.1: Determine Wallet Path
-if [[ -z "${ANCHOR_WALLET:-}" ]]; then
-  if [[ -f ".wallet/id.json" && ! -f ".wallet/_was_injected" ]]; then
-    export ANCHOR_WALLET="$PROJECT_ROOT/.wallet/id.json"
-    log_ts "💼 Using local wallet copy at: $ANCHOR_WALLET"
-  elif [[ -f ".ledger/wallets/test-user.json" ]]; then
-    export ANCHOR_WALLET="$PROJECT_ROOT/.ledger/wallets/test-user.json"
-    log_ts "💼 Using .ledger test wallet: $ANCHOR_WALLET"
-  else
-    log_ts "❌ No valid ANCHOR_WALLET found"
-    log_block <<EOF
-📂 Checked the following locations: 
-    • .wallet/id.json
-    • .ledger/wallets/test-user.json
-
-💡 NEXT STEPS:
-    1. Run $INITIALIZE_WALLET_SCRIPT to generate a local test wallet.
-    2. Retry this script after wallet initialization.
-EOF
-    exit $EXIT_WALLET_NOT_FOUND
-  fi
-else
-  log_ts "💼 ANCHOR_WALLET was already set to: $ANCHOR_WALLET"
-fi
-
-
-# 📝 Step 6.2.2: Ensure Anchor.toml has the correct [provider] config (idempotent)
-# ❗ PROJECT-ONLY: This modifies the user's project Anchor.toml, not Beargrease's own files
-
-ANCHOR_TOML_PATH="$PROJECT_ROOT/Anchor.toml"
-
-if [[ ! -f "$ANCHOR_TOML_PATH" ]]; then
-  log_ts "❌ Anchor.toml not found at expected path: $ANCHOR_TOML_PATH"
-  exit $EXIT_ANCHOR_TOML_MISSING
-fi
-
-# Read current provider values (if present)
-CURRENT_CLUSTER="$(awk '
-  BEGIN{inside=0}
-  /^[ \t]*\[provider\][ \t]*$/ {inside=1; next}
-  inside && /^[ \t]*\[/ {inside=0; next}
-  inside && /^[ \t]*cluster[ \t]*=/ {
-    gsub(/^[^=]*=[ \t]*"/,""); gsub(/".*$/,""); print; exit
-  }
-' "$ANCHOR_TOML_PATH")"
-
-CURRENT_WALLET="$(awk '
-  BEGIN{inside=0}
-  /^[ \t]*\[provider\][ \t]*$/ {inside=1; next}
-  inside && /^[ \t]*\[/ {inside=0; next}
-  inside && /^[ \t]*wallet[ \t]*=/ {
-    gsub(/^[^=]*=[ \t]*"/,""); gsub(/".*$/,""); print; exit
-  }
-' "$ANCHOR_TOML_PATH")"
-
-# If provider exists and already matches, skip mutation
-if grep -qE '^[ \t]*\[provider\][ \t]*$' "$ANCHOR_TOML_PATH" \
-  && [[ "$CURRENT_CLUSTER" == "localnet" ]] \
-  && [[ "$CURRENT_WALLET" == "$ANCHOR_WALLET" ]]; then
-  log_ts "📝 Anchor.toml [provider] already correct. No changes needed."
-else
-  # Only back up if the file will be changed; only back up once
-  [[ -f "${ANCHOR_TOML_PATH}.BAK" ]] || cp -a "$ANCHOR_TOML_PATH" "${ANCHOR_TOML_PATH}.BAK" || true
-
-  if ! grep -qE '^[ \t]*\[provider\][ \t]*$' "$ANCHOR_TOML_PATH"; then
-    # No [provider] section → append a fresh one
-    cat >> "$ANCHOR_TOML_PATH" <<EOF
-
-[provider]
-cluster = "localnet"
-wallet = "${ANCHOR_WALLET}"
-EOF
-    log_ts "📝 Added [provider] with cluster=localnet, wallet=\"${ANCHOR_WALLET}\""
-  else
-    # Update only inside [provider]
-    awk -v w="${ANCHOR_WALLET}" '
-    BEGIN { inside=0; seen_wallet=0; seen_cluster=0 }
-    /^[ \t]*\[provider\][ \t]*$/ { print; inside=1; seen_wallet=0; seen_cluster=0; next }
-    /^[ \t]*\[[^]]+\][ \t]*$/   { if (inside) { if (!seen_cluster) print "cluster = \"localnet\""; if (!seen_wallet) print "wallet = \"" w "\""; inside=0 } ; print; next }
-    {
-      if (inside) {
-        if ($0 ~ /^[ \t]*cluster[ \t]*=/) { print "cluster = \"localnet\""; seen_cluster=1; next }
-        if ($0 ~ /^[ \t]*wallet[ \t]*=/)  { print "wallet = \"" w "\"";     seen_wallet=1;  next }
-      }
-      print
-    }
-    END {
-      if (inside) {
-        if (!seen_cluster) print "cluster = \"localnet\""
-        if (!seen_wallet) print "wallet = \"" w "\""
-      }
-    }' "$ANCHOR_TOML_PATH" > "${ANCHOR_TOML_PATH}.tmp" && mv "${ANCHOR_TOML_PATH}.tmp" "$ANCHOR_TOML_PATH"
-
-    log_ts "📝 Updated [provider] to cluster=localnet, wallet=\"${ANCHOR_WALLET}\""
-  fi
-
-  # Sanity-check only if the file was changed
-  if ! grep -qE '^[ \t]*\[provider\][ \t]*$' "$ANCHOR_TOML_PATH"; then
-    log_ts "❌ Post-edit check: [provider] block missing; reverting."
-    [[ -f "${ANCHOR_TOML_PATH}.BAK" ]] && cp -a "${ANCHOR_TOML_PATH}.BAK" "$ANCHOR_TOML_PATH" || true
-    exit $EXIT_ANCHOR_TOML_MISSING
-  fi
-fi
-
-# 🔌 Step 6.2.3: Set provider URL for Docker-based Solana Validator
-# ----------------------------------------------------------------------
-# Exports ANCHOR_PROVIDER_URL so that all Anchor CLI and test commands
-# target the local test-validator instance.
-#
-# This must occur *before* build, deploy, or test steps begin.
-# Grouped here with wallet config for cohesion and clarity.
-# ----------------------------------------------------------------------
-
-export ANCHOR_PROVIDER_URL="http://localhost:8899"
-log_ts "🔌 ANCHOR_PROVIDER_URL set to: $ANCHOR_PROVIDER_URL"
-
-# 🔍 Explicit effective endpoint
-log_ts "🔍 Effective RPC for Anchor (env override): ${ANCHOR_PROVIDER_URL:-<unset>}"
-# Show Solana CLI context
-if command -v solana >/dev/null 2>&1; then  
-  SOLANA_URL=$(solana config get 2>/dev/null | awk -F': *' '/^RPC_URL/{print $2}')
-  log_ts "🔍 Solana CLI RPC (solana config): ${SOLANA_URL:-<unknown>}"
-fi
+# Exports: ANCHOR_WALLET, ANCHOR_PROVIDER_URL, ANCHOR_TOML_PATH
+# Ensure subsequent Anchor commands run from the project root
+cd "$PROJECT_ROOT" || { log_ts "❌ cd to PROJECT_ROOT failed: $PROJECT_ROOT"; exit "$EXIT_PROJECT_ROOT_UNAVAILABLE"; }
 
 # ----------------------------------------------------------------------
 # 💰 Step 6.3: Fund Deploy Wallet
@@ -815,6 +783,9 @@ fi
 # Uses fund-wallets.sh to:
 #   - Airdrop SOL in local mode
 #   - Skip funding in CI if pre-funded wallet is injected.
+#
+# Exit Code Reference:
+#   30  - Wallet funding failed (airdrop/check)
 # ----------------------------------------------------------------------
 
 if [[ -n "${CI:-}" ]]; then
@@ -846,7 +817,7 @@ if [[ $FUND_WALLETS_EXIT -ne 0 ]]; then
     4. Retry this script:
         ./scripts/run-tests.sh
 EOF
-  exit $FUND_WALLETS_EXIT
+  exit $EXIT_WALLET_FUNDING_FAILED
 else
   log_ts "✅ Wallet funding complete. Proceeding to build and deploy program."
   log ""
@@ -869,8 +840,8 @@ fi
 #   - This is enforced by setting ANCHOR_PROVIDER_URL to localhost:8899.
 #
 # Exit Code Reference:
-#   0   - Success
-#   9   - anchor build failed
+#   0     - Success
+#   101   - anchor build failed
 #
 # ----------------------------------------------------------------------
 
@@ -920,8 +891,8 @@ fi
 #
 # Exit Code Reference:
 #   EXIT_WALLET_NOT_FOUND=27
-#   EXIT_ANCHOR_DEPLOY_FAILED=702
-#   EXIT_ANCHOR_IDL_REFRESH_FAILED=703
+#   EXIT_ANCHOR_DEPLOY_FAILED=102
+#   EXIT_ANCHOR_IDL_REFRESH_FAILED=103
 #
 # ----------------------------------------------------------------------
 
@@ -1056,7 +1027,7 @@ sleep "$EFFECTIVE_SLEEP"
 # ----------------------------------------------------------------------
 # Ensures consistency across:
 #   • Anchor.toml           [programs.localnet]
-#   • lib.rs                declared_id!(...) macro
+#   • lib.rs                declare_id!(...) macro
 #   • IDL                   metadata.address field
 #
 # Required for:
@@ -1067,7 +1038,7 @@ sleep "$EFFECTIVE_SLEEP"
 #   $BEARGREASE_ROOT/scripts/update-program-id.sh
 #
 # Exit Code Reference:
-#   EXIT_UPDATE_PROGRAM_ID_FAILED=705    # update-program-id.sh failed (file write/syntax)
+#   EXIT_UPDATE_PROGRAM_ID_FAILED=105    - update-program-id.sh failed (file write/syntax)
 #
 # ----------------------------------------------------------------------
 
@@ -1115,93 +1086,17 @@ fi
 # or build output prior to log detection (Step 7.7).
 #
 # Exit Code Reference:
-#   EXIT_PROGRAM_VERIFICATION_FAILED=704
+#   EXIT_PROGRAM_VERIFICATION_FAILED=104
 #         • Program name not found
 #         • IDL file missing
 #         • metadata.address missing from IDL
 #
 # ----------------------------------------------------------------------
 
-log_ts "🔍 Verifying program name and IDL metadata..."
-
-# Extract first key from [programs.localnet] section of Anchor.toml
-# Assumes structure:
-# [programs.localnet]
-# my_program = "..."
-PROGRAM_NAME="$(
-  awk '
-    BEGIN{inblk=0}
-    { sub(/\r$/, "") }  # strip CR
-    /^[ \t]*\[[ \t]*programs\.localnet[ \t]*\][ \t]*([#;].*)?$/ { inblk=1; next }
-    inblk && /^[ \t]*\[[^]]+\][ \t]*([#;].*)?$/                 { inblk=0 }
-    inblk {
-      line=$0
-      sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line)
-      sub(/[ \t]*[#;].*$/, "", line)
-      if (line == "") next
-      n = split(line, kv, "=")
-      if (n >= 2) {
-        key = kv[1]; sub(/[ \t]+$/, "", key)
-        sub(/^[ \t]+/, "", key)
-        if (match(key, /^"(.*)"$/, m)) key=m[1]
-        print key; exit
-      }
-    }
-  ' "$ANCHOR_TOML_PATH"
-)"
-
-if [[ -z "$PROGRAM_NAME" ]]; then
-  log_ts "❌ Could not determine program name from Anchor.toml."
-  log_block <<EOF
-💡 NEXT STEPS:
-    1. Ensure [programs.localnet] section exists in Anchor.toml.
-    2. Confirm the format matches:
-
-        [programs.localnet]
-        your_program_name = "..."
-
-    3. If needed, reinitialize with:
-
-        anchor init -name your_program_name
-
-EOF
+if ! verify_program_id "$ANCHOR_TOML_PATH" "$PROJECT_ROOT"; then
   exit $EXIT_PROGRAM_VERIFICATION_FAILED
 fi
-
-log_ts "📦 Detected program name: $PROGRAM_NAME"
-
-IDL_PATH="$PROJECT_ROOT/target/idl/${PROGRAM_NAME}.json"
-log_ts "📄 Expected IDL path: $IDL_PATH"
-
-if [[ ! -f "$IDL_PATH" ]]; then
-  log_ts "❌ IDL file not found at expected path."
-  log_block <<EOF
-💡 NEXT STEPS:
-    1. Rebuild the program to regenerate the IDL:
-
-        anchor build
-
-    2. Verify that Cargo.toml and lib.rs define the program correctly.
-EOF
-  exit $EXIT_PROGRAM_VERIFICATION_FAILED
-fi
-
-EMBEDDED_ID=$(jq -r '.metadata.address // empty' "$IDL_PATH")
-
-if [[ -z "$EMBEDDED_ID" ]]; then
-  log_ts "❌ IDL metadata.address not set in: $IDL_PATH"
-  log_block <<EOF
-💡 NEXT STEPS:
-    1. Confirm that lib.rs includes a valid declare_id! macro.
-    2. Verify that Step 7.4 (update-program-id.sh) completed successfully.
-    3. You may inspect the raw IDL manually using:
-
-        jq . "$IDL_PATH"
-EOF
-  exit $EXIT_PROGRAM_VERIFICATION_FAILED
-fi
-
-log_ts "✅ IDL check passed for '$PROGRAM_NAME'. metadata.address = $EMBEDDED_ID"
+# Sets: PROGRAM_NAME, IDL_PATH, EMBEDDED_ID
 
 # ----------------------------------------------------------------------
 # 🧪 Step 7.6: Diagnostic Checks Before Wait-for-Program
@@ -1264,105 +1159,59 @@ fi
 #   • Log output is functional (required for test assertions)
 #
 # Exit Code Reference:
-#   EXIT_WAIT_FOR_PROGRAM_SCRIPT_MISSING=720   - wait-for-program.ts script missing
-#   EXIT_WAIT_FOR_PROGRAM_FAILURE=721          - Script ran but program logs not detected
+#   EXIT_DEPENDENCY_MISSING=36                 - One or more required CLI tools missing
+#   EXIT_WAIT_FOR_PROGRAM_SCRIPT_MISSING=120   - wait-for-program.ts script missing
+#   EXIT_WAIT_FOR_PROGRAM_FAILURE=121          - Script ran but program logs not detected
 # ----------------------------------------------------------------------
 
-log_ts "🕵️ Running $WAIT_FOR_PROGRAM_SCRIPT to confirm program deployment..."
+PROGRAM_ID="$EMBEDDED_ID"
+log_ts "🧾 Using Program ID from IDL: $PROGRAM_ID"
+
+RAN_TSX=0
+WAIT_FOR_PROGRAM_EXIT=0
 
 if [[ ! -f "$WAIT_FOR_PROGRAM_SCRIPT" ]]; then
   log_ts "❌ Missing script: wait-for-program.ts at expected location:"
   log_ts "   $WAIT_FOR_PROGRAM_SCRIPT"
   log_ts "💡 Ensure Beargrease is checked out and scripts are intact."
-  exit $EXIT_WAIT_FOR_PROGRAM_SCRIPT_MISSING
-fi
+  # Defer failure so that we still run normal teardown (Step 9) and cleanup (Step 11)
+  WAIT_FOR_PROGRAM_EXIT=$EXIT_WAIT_FOR_PROGRAM_SCRIPT_MISSING
+else
+  log_ts "🕵️ Running $WAIT_FOR_PROGRAM_SCRIPT to confirm program deployment..."
+  # Ensure runtime deps for wait-for-program.ts (ignore Node built-ins like fs/path)
+  REQUIRED_TS_DEPS=(
+    "@coral-xyz/anchor"
+    "@solana/web3.js"
+  )
 
-PROGRAM_ID="$EMBEDDED_ID"
-log_ts "🧾 Using Program ID from IDL: $PROGRAM_ID"
+  missing=()
+  for dep in "${REQUIRED_TS_DEPS[@]}"; do
+    ensure_node_dep "$dep" || missing+=("$dep")
+  done
 
-# ---------- BEGIN PRECHECK: Ensure @coral-xyz/anchor is available ----------
-
-RAN_TSX=0
-unset WAIT_FOR_PROGRAM_EXIT || true
-
-# Probe resolvability of the TS SDK dependency used by wait-for-program.ts
-if ! node -e 'require.resolve("@coral-xyz/anchor")' >/dev/null 2>&1; then
-  if [[ -z "${CI:-}" && -t 1 ]]; then
-    PM="$(_detect_pkg_manager)"
-    [[ "$VERBOSE" == "true" ]] && log_verbose_ts "🧰 Detected package manager: $PM"
-    case "$PM" in
-      pnpm) INSTALL_CMD="pnpm add -D @coral-xyz/anchor" ;;
-      yarn) INSTALL_CMD="yarn add -D @coral-xyz/anchor" ;;
-      *)    INSTALL_CMD="npm i -D @coral-xyz/anchor" ;;
-    esac
-    log_ts "❓ Node dependency '@coral-xyz/anchor' is missing."
-    printf "Install it now with '%s'? [Y/n] " "$INSTALL_CMD"
-    read -r REPLY
-    if [[ -z "$REPLY" || "$REPLY" =~ ^[Yy]$ ]]; then
-      log_ts "📦 Installing: $INSTALL_CMD"
-      if bash -lc "$INSTALL_CMD"; then
-        log_ts "✅ '@coral-xyz/anchor' installed successfully."
-      else
-        log_ts "❌ Installation failed."
-        log_block <<EOF
-💡 NEXT STEPS:
-    • Try installing manually:
-        $INSTALL_CMD
-    • Then re-run:
-        ./beargrease/scripts/run-tests.sh --verbose
-EOF
-        WAIT_FOR_PROGRAM_EXIT=1   # Mark failure; Step 7.8 will handle shutdown
-      fi
+  if (( ${#missing[@]} )); then
+    log_ts "❌ Missing Node deps for wait-for-program.ts: ${missing[*]}"
+    WAIT_FOR_PROGRAM_EXIT=$EXIT_DEPENDENCY_MISSING
+  else
+    RAN_TSX=1
+    TSX_BIN="$PROJECT_ROOT/node_modules/.bin/tsx"
+    if [[ -x "$TSX_BIN" ]]; then
+      "$TSX_BIN" "$WAIT_FOR_PROGRAM_SCRIPT" "$PROGRAM_ID"
     else
-      log_ts "❌ '@coral-xyz/anchor' not installed by user choice."
-      log_block <<EOF
-💡 NEXT STEPS:
-    • Install the required dev dependency:
-        npm i -D @coral-xyz/anchor
-        # or:
-        yarn add -D @coral-xyz/anchor
-        pnpm add -D @coral-xyz/anchor
-    • Re-run:
-        ./beargrease/scripts/run-tests.sh --verbose
-EOF
-        WAIT_FOR_PROGRAM_EXIT=1   # Mark failure; Step 7.8 will handle shutdown
+      npx -y tsx "$WAIT_FOR_PROGRAM_SCRIPT" "$PROGRAM_ID"
     fi
-  else
-    # Non-interactive (e.g., CI) - do not try to install; print guidance.
-    log_ts "❌ Node dependency '@coral-xyz/anchor' is missing (non-interactive environment)."
-    log_block <<EOF
-💡 NEXT STEPS:
-    • Add the dev dependency before running Beargrease:
-        npm i -D @coral-xyz/anchor
-        # or:
-        yarn add -D @coral-xyz/anchor
-        pnpm add -D @coral-xyz/anchor
-    • Ensure your CI installs dependencies (e.g., npm ci) prior to invoking this script.
-    • Then re-run your job.
-EOF
-    WAIT_FOR_PROGRAM_EXIT=1   # Mark failure; Step 7.8 will handle shutdown
+    WAIT_FOR_PROGRAM_EXIT=$?
+    # Normalize command not found to dependency-missing
+    if [[ $WAIT_FOR_PROGRAM_EXIT -eq 127 ]]; then
+      WAIT_FOR_PROGRAM_EXIT=$EXIT_DEPENDENCY_MISSING
+    fi
   fi
 fi
-# ---------- END PRECHECK ----------
-
-# Only run tsx if the precheck did not set a failure
-if [[ -z "${WAIT_FOR_PROGRAM_EXIT:-}" ]]; then
-  RAN_TSX=1
-  # Prefer project-local tsx (fast, deterministic); fall back to npx if missing
-  TSX_BIN="$PROJECT_ROOT/node_modules/.bin/tsx"   # local binary path
-  if [[ -x "$TSX_BIN" ]]; then
-    "$TSX_BIN" "$WAIT_FOR_PROGRAM_SCRIPT" "$PROGRAM_ID"
-  else
-    npx -y tsx "$WAIT_FOR_PROGRAM_SCRIPT" "$PROGRAM_ID"
-  fi
-  WAIT_FOR_PROGRAM_EXIT=$?
-fi
-
-: "${WAIT_FOR_PROGRAM_EXIT:=0}"   # Ensure numeric for comparison
 
 if [[ "$WAIT_FOR_PROGRAM_EXIT" -ne 0 ]]; then
   log_ts "❌ wait-for-program.ts failed with exit code $WAIT_FOR_PROGRAM_EXIT"
-  if [[ "$RAN_TSX" -eq 1 ]]; then
+  # Only show validator-focused hints if the script actually ran and deps were OK
+  if [[ "$RAN_TSX" -eq 1 && $WAIT_FOR_PROGRAM_EXIT -ne $EXIT_DEPENDENCY_MISSING ]]; then
     log_block <<EOF
 💡 NEXT STEPS: 
     1. Confirm that the validator is still running:
@@ -1387,7 +1236,7 @@ EOF
 fi
 
 # ----------------------------------------------------------------------
-# 🛑 Step 7.8 Handle Failure if Program Logs Are Not Detected
+# 🛑 Step 7.8: Handle Failure if Program Logs Are Not Detected
 # ----------------------------------------------------------------------
 # If wait-for-program.ts fails to detect deployed program logs,
 # the validator may be misconfigured, not fully indexed, or still booting.
@@ -1400,14 +1249,24 @@ fi
 #   • Exit with a diagnostic code for CI inspection
 #
 # Exit Code Reference:
-#   722  - wait-for-program.ts failed; emergency shutdown triggered.
-#   723  - Emergency shutdown ran but failed
-#   724  - Emergency shutdown script missing entirely
+#   EXIT_DEPENDENCY_MISSING=36          - Dependency missing for wait-for-program.ts (no emergency shutdown)
+#   EXIT_WAIT_FOR_PROGRAM_SHUTDOWN=122  - Failure → emergency shutdown succeeded
+#   EXIT_EMERGENCY_SHUTDOWN_FAILED=123  - Emergency shutdown ran but failed
+#   EXIT_EMERGENCY_SCRIPT_MISSING=124  - Emergency shutdown script missing entirely
 #
 # ----------------------------------------------------------------------
 
 if [[ $WAIT_FOR_PROGRAM_EXIT -ne 0 ]]; then
-  if [[ "${NO_EMERGENCY_SHUTDOWN:-false}" == "true" ]]; then
+  # Defer-only cases → do not emergency shutdown; skip tests; tear down normally.
+  if [[ $WAIT_FOR_PROGRAM_EXIT -eq $EXIT_DEPENDENCY_MISSING || \
+        $WAIT_FOR_PROGRAM_EXIT -eq $EXIT_WAIT_FOR_PROGRAM_SCRIPT_MISSING ]]; then
+    log_ts "❌ wait-for-program.ts prerequisite failure ($WAIT_FOR_PROGRAM_EXIT)."
+    log_ts "⏭️ Skipping tests and deferring to normal teardown (validator will be stopped cleanly)."
+    SKIP_TESTS=true
+    FINAL_EXIT_CODE=$WAIT_FOR_PROGRAM_EXIT
+
+    # fall through (no exit): Steps 9-11 will shut down / clean up
+  elif [[ "${NO_EMERGENCY_SHUTDOWN:-false}" == "true" ]]; then
     log_ts "❌ wait-for-program.ts failed. Skipping emergency shutdown due to --no-emergency-shutdown."
     log_block <<EOF
 💡 NEXT STEPS:
@@ -1416,19 +1275,19 @@ if [[ $WAIT_FOR_PROGRAM_EXIT -ne 0 ]]; then
     2. Clean up manually if needed:
           $EMERGENCY_SCRIPT
 EOF
-    exit $EXIT_WAIT_FOR_PROGRAM_FAILURE   # 721
-  fi
+    exit $EXIT_WAIT_FOR_PROGRAM_FAILURE   # 121
 
-  log_ts "🛑 wait-for-program.ts failed to detect deployed program logs within allowed attempts."
-  log_ts "⚠️ Triggering emergency shutdown to remove validator container and reclaim disk space."
+  else
+    log_ts "🛑 wait-for-program.ts failed to detect deployed program logs within allowed attempts."
+    log_ts "⚠️ Triggering emergency shutdown to remove validator container and reclaim disk space."
 
-  if [[ -x "$EMERGENCY_SCRIPT" ]]; then
-    "$EMERGENCY_SCRIPT" "${ARGS[@]}"
-    SHUTDOWN_EXIT=$?
+    if [[ -x "$EMERGENCY_SCRIPT" ]]; then
+      "$EMERGENCY_SCRIPT" "${ARGS[@]}"
+      SHUTDOWN_EXIT=$?
 
-    if [[ $SHUTDOWN_EXIT -ne 0 ]]; then
-      log_ts "❌ Emergency shutdown failed with exit code: $SHUTDOWN_EXIT"
-      log_block <<EOF
+      if [[ $SHUTDOWN_EXIT -ne 0 ]]; then
+        log_ts "❌ Emergency shutdown failed with exit code: $SHUTDOWN_EXIT"
+        log_block <<EOF
 💡 NEXT STEPS:
     1. Check for filesystem or Docker permission issues.
     2. Try running the shutdown manually:
@@ -1436,15 +1295,15 @@ EOF
     3. Consider pruning all volumes:
           docker system prune --volumes --force
 EOF
-      exit $EXIT_EMERGENCY_SHUTDOWN_FAILED
+        exit $EXIT_EMERGENCY_SHUTDOWN_FAILED
+      else
+        log_ts "✅ Emergency shutdown completed successfully."
+        log_ts "❌ Exiting due to wait-for-program.ts failure (after emergency shutdown)."
+        exit $EXIT_WAIT_FOR_PROGRAM_SHUTDOWN
+      fi
     else
-      log_ts "✅ Emergency shutdown completed successfully."
-      log_ts "❌ Exiting due to wait-for-program.ts failure (after emergency shutdown)."
-      exit $EXIT_WAIT_FOR_PROGRAM_SHUTDOWN
-    fi
-  else
-    log_ts "❌ Missing emergency-shutdown.sh at: $EMERGENCY_SCRIPT"
-    log_block <<EOF
+      log_ts "❌ Missing emergency-shutdown.sh at: $EMERGENCY_SCRIPT"
+      log_block <<EOF
 💡 NEXT STEPS:
     1. Ensure Beargrease is checked out as a Git subdirectory of the parent repo.
     2. Re-run ./scripts/run-tests.sh from project root.
@@ -1452,7 +1311,8 @@ EOF
 📁 Expected script location:
     $EMERGENCY_SCRIPT
 EOF
-  exit $EXIT_EMERGENCY_SCRIPT_MISSING
+      exit $EXIT_EMERGENCY_SCRIPT_MISSING
+    fi
   fi
 fi
 
@@ -1494,50 +1354,40 @@ fi
 log ""
 log_ts "🧪 Determining test execution strategy..."
 
-TEST_COMMAND=""
-TEST_COMMAND_DESC=""
-
-case "${TEST_RUNNER:-}" in
-  anchor)
-    TEST_COMMAND="anchor test --skip-local-validator"
-    TEST_COMMAND_DESC="TEST_RUNNER=anchor specified."
-    ;;
-  yarn|npm|pnpm)
-    TEST_COMMAND="${TEST_RUNNER} test"
-    TEST_COMMAND_DESC="TEST_RUNNER=${TEST_RUNNER} specified."
-    ;;
-  *)
-    if [[ -f "package.json" ]] && [[ "$(jq -r '.scripts.test // empty' < package.json)" != "" ]]; then
-      PM="$(_detect_pkg_manager)"
-      [[ "$VERBOSE" == "true" ]] && log_verbose_ts "🧰 Detected package manager: $PM"
-      TEST_COMMAND="$PM test"
-      TEST_COMMAND_DESC="Detected test script in package.json; using $PM"
-    else
-      TEST_COMMAND="anchor test --skip-local-validator"
-      TEST_COMMAND_DESC="No test runner specified or test script missing. Defaulting to anchor test."
-    fi
-    ;;
-esac
-
-log_ts "🔹 $TEST_COMMAND_DESC Running: $TEST_COMMAND"
-log ""
-
-# Capture test output
-if [[ -n "$BEARGREASE_TEST_OUTPUT_FILE" ]]; then
-  log_ts "📝 Capturing test output to: $BEARGREASE_TEST_OUTPUT_FILE"
-  bash -c "$TEST_COMMAND" 2>&1 | tee "$BEARGREASE_TEST_OUTPUT_FILE"
-  TEST_EXIT_CODE=${PIPESTATUS[0]}
+if [[ "$SKIP_TESTS" == "true" ]]; then
+  log_ts "⏭️ Tests skipped due to earlier failure (exit $FINAL_EXIT_CODE). Proceeding to teardown..."
 else
-  bash -c "$TEST_COMMAND"
-  TEST_EXIT_CODE=$?
-fi
+  resolve_test_command || true
 
-# Surface captured log location if verbose mode is enabled
-print_test_log_location
+  if [[ -z "${TEST_COMMAND:-}" ]]; then
+    log_ts "❌ Could not resolve a test runner command (no TEST_RUNNER and no package.json test script)."
+    log_block <<'EOF'
+💡 NEXT STEPS:
+    • Set TEST_RUNNER=anchor|npm|yarn|pnpm, or
+    • Add a "test" script to package.json, e.g.: "test": "vitest"
+EOF
+    SKIP_TESTS=true
+    FINAL_EXIT_CODE=$EXIT_TEST_COMMAND_UNRESOLVED
+  else
+    log_ts "🔹 $TEST_COMMAND_DESC Running: $TEST_COMMAND"
+    log ""
 
-# Helpful guidance on failure
-if [[ $TEST_EXIT_CODE -ne 0 ]]; then
-  log_block <<'EOF'
+    # Capture test output
+    if [[ -n "$BEARGREASE_TEST_OUTPUT_FILE" ]]; then
+      log_ts "📝 Capturing test output to: $BEARGREASE_TEST_OUTPUT_FILE"
+      bash -c "$TEST_COMMAND" 2>&1 | tee "$BEARGREASE_TEST_OUTPUT_FILE"
+      TEST_EXIT_CODE=${PIPESTATUS[0]}
+    else
+      bash -c "$TEST_COMMAND"
+      TEST_EXIT_CODE=$?
+    fi
+
+    # Surface captured log location if verbose mode is enabled
+    print_test_log_location
+
+    # Helpful guidance on failure
+    if [[ $TEST_EXIT_CODE -ne 0 ]]; then
+      log_block <<'EOF'
 💡 NEXT STEPS:
     1. Review the test failure output above (or open the captured log if --log-tests was used).
     2. Common causes:
@@ -1551,6 +1401,8 @@ if [[ $TEST_EXIT_CODE -ne 0 ]]; then
           • or use npm:   remove yarn.lock, commit package-lock.json
     5. Re-run the tests after addressing the above.
 EOF
+    fi
+  fi
 fi
 
 # ----------------------------------------------------------------------
@@ -1574,17 +1426,20 @@ fi
 log ""
 log_ts "🧪 Test result summary:"
 
-if [[ $TEST_EXIT_CODE -eq 0 ]]; then
-  log_ts "✅ All tests passed (exit code 0)."
+if [[ "$SKIP_TESTS" == "true" ]]; then
+  log_ts "⏭️ Tests were skipped due to earlier failure (exit $FINAL_EXIT_CODE)."
 else
-  log_ts "❌ Tests failed (exit code $TEST_EXIT_CODE)."
-  log_ts "🔧 Test command was: $TEST_COMMAND"
+  if [[ $TEST_EXIT_CODE -eq 0 ]]; then
+    log_ts "✅ All tests passed (exit code 0)."
+  else
+    log_ts "❌ Tests failed (exit code $TEST_EXIT_CODE)."
+    log_ts "🔧 Test command was: $TEST_COMMAND"
 
-  if [[ -n "$BEARGREASE_TEST_OUTPUT_FILE" ]]; then
-    log_ts "📄 Captured log file: $BEARGREASE_TEST_OUTPUT_FILE"
-  fi
+    if [[ -n "$BEARGREASE_TEST_OUTPUT_FILE" ]]; then
+      log_ts "📄 Captured log file: $BEARGREASE_TEST_OUTPUT_FILE"
+    fi
 
-  log_block <<EOF
+    log_block <<EOF
 💡 NEXT STEPS:
     1. Review the test failure output above or in the captured log file.
     2. Investigate whether the failure is due to:
@@ -1595,13 +1450,10 @@ else
 
 🧪 Beargrease completed test orchestration successfully, but the test runner reported failure.
 EOF
-
-  # Surface captured log location if verbose mode is enabled
-  print_test_log_location
+  fi
 fi
-
 # ----------------------------------------------------------------------
-# 🛑 STEP 9 SHUT DOWN VALIDATOR
+# 🛑 STEP 9: SHUT DOWN VALIDATOR
 # ----------------------------------------------------------------------
 
 # ----------------------------------------------------------------------
@@ -1640,7 +1492,7 @@ if [[ $SHUTDOWN_EXIT -ne 0 ]]; then
         docker compose down -v
        ⚠️ Use with caution - this removes **all** networks and volumes.
 EOF
-  exit 35
+  exit $EXIT_VALIDATOR_SHUTDOWN_FAILED
 else
   log_ts "✅ Validator container shutdown completed successfully."
 fi
@@ -1660,7 +1512,7 @@ fi
 #
 # Exit Code Reference:
 #   0   - Wallet cleanup succeeded or skipped (local mode).
-#   36  - Cleanup script failed or could not remove CI wallet file.
+#   39 - CI wallet cleanup failed (fatal in CI)
 #
 # ----------------------------------------------------------------------
 
@@ -1678,6 +1530,9 @@ if [[ $CLEANUP_WALLET_EXIT -ne 0 ]]; then
     3. In CI, check whether CI_WALLET_BASE64 is unset or malformed
        in your GitHub Actions workflow.
 EOF
+  if [[ -n "${CI:-}" ]]; then
+    exit $EXIT_WALLET_CLEANUP_FAILED
+  fi
 else
   if [[ -n "${CI:-}" ]]; then
     log_ts "✅ Injected CI wallet successfully removed."
@@ -1706,7 +1561,7 @@ fi
 #
 # ----------------------------------------------------------------------
 
-if [ -z "${CI:-}" ]; then
+if [[ -z "${CI:-}" ]]; then
   log_verbose_ts "🔎 Local mode detected. Running final diagnostics before volume cleanup."
 
   if [[ "$VERBOSE" == "true" ]]; then
@@ -1732,7 +1587,7 @@ if [ -z "${CI:-}" ]; then
     3. You may force-clean stuck validator state with:
           docker system prune --volumes --force
 EOF
-    exit 37
+    exit $EXIT_DIAGNOSTICS_FAILED
   fi
           
 
@@ -1769,13 +1624,15 @@ EOF
     3. You may force-remove all volumes (use caution):
           docker system prune --volumes --force
 EOF
-    exit 38
+    exit $EXIT_VOLUME_CLEANUP_FAILED
   fi
 
   log_ts "🏁 Local mode teardown completed without error."
 else
   log_ts "⚙️ CI mode detected. Skipping local-only final diagnostics and volume cleanup."
 fi  # end: if [ -z "${CI:-}" ]
+
+trap - EXIT INT TERM HUP QUIT   # disarm emergency trap - everything is already torn down
 
 # ----------------------------------------------------------------------
 # STEP 12: TEST RUN DURATION & FINAL EXIT
@@ -1815,4 +1672,4 @@ log_ts "✅ Beargrease Test Harness Complete."
 #   1+  - One or more test failures (or uncaught error in test script)
 # ----------------------------------------------------------------------
 
-exit "$TEST_EXIT_CODE"
+exit "${FINAL_EXIT_CODE:-$TEST_EXIT_CODE}"

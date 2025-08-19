@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#shellcheck shell=bash
+# shellcheck shell=bash
 
 # ----------------------------------------------------------------------
 # 🐻 Beargrease Helper: verify-program-id.sh
@@ -30,7 +30,7 @@
 # Last Modified 16/08/2025 by R.G.Melvin
 # ----------------------------------------------------------------------
 
-verfy_program_id() {
+verify_program_id() {
     local anchor_toml="$1"
     local project_root="$2"
 
@@ -38,20 +38,21 @@ verfy_program_id() {
 
     PROGRAM_NAME="$(
         awk '
-            BIGIN{inblk=0}
+            BEGIN{inblk=0}
             { sub(/\r$/, "") } # strip CR
             /^[ \t]*\[[ \t]*programs\.localnet[ \t]*\][ \t]*([#;].*)?$/ { inblk=1; next }
-            inblk && /^[ \t]*\[[^]]+\][ \t]*([#;].*)?$/                 { inblk=0 }
+            inblk && /^[ \t]*\[[^]]+\][ \t]*([#;].*)?$/                 { inblk=0; next }
             inblk {
                 line=$0
-                sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line)
                 sub(/[ \t]*[#;].*$/, "", line)
+                sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line)
                 if (line == "") next
                 n = split(line, kv, "=")
                 if (n >= 2) {
-                    key = kv[1]; sub(/[\ t]+$/, "", key)
+                    key = kv[1]
+                    sub(/[ \t]+$/, "", key)
                     sub(/^[ \t]+/, "", key)
-                    if (match(key, /^"(.*)"$/, m)) key=m[1]
+                    if (key ~ /^".*"$/) { sub(/^"/, "", key); sub(/"$/, "", key) }
                     print key; exit
                 }
             }
@@ -59,11 +60,11 @@ verfy_program_id() {
     )"
 
     if [[ -z "$PROGRAM_NAME" ]]; then
-        log_ts "❌ Could not determine program name grom Anchor.toml."
+        log_ts "❌ Could not determine program name from Anchor.toml."
         log_block <<'EOF'
 💡 NEXT STEPS:
     1. Ensure [programs.localnet] section exists in Anchor.toml.
-    2. Confirm the format matches:
+    2. Format should be:
 
         [programs.localnet]
         your_program_name = "..."
@@ -71,7 +72,7 @@ verfy_program_id() {
     3. If needed, reinitialize with:
         anchor init -name your_program_name
 EOF
-        return "$EXIT_PROGRAM_VERIFICATION_FAILED"
+        return "${EXIT_PROGRAM_VERIFICATION_FAILED:-104}"
     fi
 
     log_ts "📦 Detected program name: $PROGRAM_NAME"
@@ -79,7 +80,7 @@ EOF
     IDL_PATH="$project_root/target/idl/${PROGRAM_NAME}.json"
     log_ts "📄 Expected IDL path: $IDL_PATH"
 
-    if [[ ! -f "$idl_path" ]]; then
+    if [[ ! -f "$IDL_PATH" ]]; then
         log_ts "❌ IDL file not found at expected path."
         log_block <<'EOF'
 💡 NEXT STEPS:
@@ -87,11 +88,11 @@ EOF
         anchor build
     2. Verify that Cargo.toml and lib.rs define the program correctly.
 EOF
-        return "$EXIT_PROGRAM_VERIFICATION_FAILIED"
+        return "${EXIT_PROGRAM_VERIFICATION_FAILED:-104}"
     fi
 
-    EMBEDDED_ID=$(jq -r '.metadata.address // empty' "$IDL_PATH")
-    if [[ -z "$EMBEDDED_ID" ]]; then
+    EMBEDDED_ID="$(jq -r '.metadata.address // empty' "$IDL_PATH")"
+    if [[ -z "$EMBEDDED_ID" || "$EMBEDDED_ID" == "null" ]]; then
         log_ts "❌ IDL metadata.address not set in: $IDL_PATH"
         log_block <<'EOF'
 💡 NEXT STEPS:
@@ -100,8 +101,10 @@ EOF
     3. Inspect the raw IDL manually:
         jq . target/idl/<program>.json
 EOF
-        return "$EXIT_PROGRAM_VERIFICATION_FAILED"
+        return "${EXIT_PROGRAM_VERIFICATION_FAILED:-104}"
     fi
+
+    export PROGRAM_NAME IDL_PATH EMBEDDED_ID
     log_ts "✅ IDL check passed for '$PROGRAM_NAME'. metadata.address = $EMBEDDED_ID"
     return 0
 }

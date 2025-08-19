@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#shellcheck shell=bash
+# shellcheck shell=bash
 
 # ----------------------------------------------------------------------
 # 🐻 Beargrease Helper: ensure-provider.sh
@@ -32,7 +32,7 @@
 
 ensure_provider() {
     local project_root="$1"
-    cd "$project_root" || { log_ts "❌ Could not cd to '$project_root'"; return "$EXIT_ANCHOR_TOML_MISSING"; }
+    cd "$project_root" || { log_ts "❌ Could not cd to '$project_root'"; return "${EXIT_PROJECT_ROOT_UNAVAILABLE:-26}"; }
 
     # Auto create a local wallet if requested (local only)
     if [[ -z "${CI:-}" && "${AUTO_WALLET:-false}" == "true" ]]; then
@@ -62,7 +62,7 @@ EOF
     # Resolve ANCHOR_WALLET
     if [[ -z "${ANCHOR_WALLET:-}" ]]; then
         if [[ -f ".wallet/id.json" && ! -f ".wallet/_was_injected" ]]; then
-            export ANCHOR_WALLET="$projectc_root/.wallet/id.json"
+            export ANCHOR_WALLET="$project_root/.wallet/id.json"
             log_ts "💼 Using local wallet copy at: $ANCHOR_WALLET"
         elif [[ -f ".ledger/wallets/test-user.json" ]]; then
             export ANCHOR_WALLET="$project_root/.ledger/wallets/test-user.json"
@@ -85,28 +85,36 @@ EOF
     fi
 
     # Anchor.toml patching
-    export ANCHOR_TOML_PATH="project_root/Anchor.toml"
+    export ANCHOR_TOML_PATH="$project_root/Anchor.toml"
     if [[ ! -f "$ANCHOR_TOML_PATH" ]]; then
-        log_ts "❌ Anchor.toml not found at expeccted path: $ANCHOR_TOML_PATH"
+        log_ts "❌ Anchor.toml not found at expected path: $ANCHOR_TOML_PATH"
         return "$EXIT_ANCHOR_TOML_MISSING"
     fi
 
     local CURRENT_CLUSTER CURRENT_WALLET
     CURRENT_CLUSTER="$(awk '
         BEGIN{inside=0}
-        /^[ \t]*\[provider\][ \t]*$/ {inside=1; next}
-        inside && /^[ \t]*\[/ {inside=0; next}
+        { sub(/\r$/, "") }
+        /^[ \t]*\[provider\][ \t]*$/        {inside=1; next}
+        inside && /^[ \t]*\[[^]]+\][ \t]*$/ {inside=0; next}
         inside && /^[ \t]*cluster[ \t]*=/ {
-            gsub(/^[^=]*=[ \t]*"/,""); gsub(/".*$/,""); print; exit
+            line=$0
+            sub(/^[^=]*=[ \t]*"/,"", line)
+            sub(/"[ \t]*$/,"", line)
+            print line; exit
         }
     ' "$ANCHOR_TOML_PATH")"
 
     CURRENT_WALLET="$(awk '
         BEGIN{inside=0}
-        /^[ \t]*\[provider\][ \t]*$/ {inside=1; next}
-        inside && /^[ \t]*\[/ [inside=0; next}
+        { sub(/\r$/, "") }
+        /^[ \t]*\[provider\][ \t]*$/        {inside=1; next}
+        inside && /^[ \t]*\[[^]]+\][ \t]*$/ {inside=0; next}
         inside && /^[ \t]*wallet[ \t]*=/ {
-            gsub(/^[^=]*=[ \t]*"/,""); gsub(/".$/,""); print; exit
+            line=$0
+            sub(/^[^=]*=[ \t]*"/,"", line)
+            sub(/"[ \t]*$/,"", line)
+            print line; exit
         }
     ' "$ANCHOR_TOML_PATH")"
 
@@ -161,7 +169,7 @@ EOF
     log_ts "🔍 Effective RPC for Anchor (env override): ${ANCHOR_PROVIDER_URL:-<unset>}"
     if command -v solana >/dev/null 2>&1; then
         local SOLANA_URL
-        SOLANA_URL=$(solana config get 2>/dev/null | awk -F': *' '/^RPC_URL/{print $2}')
+        SOLANA_URL=$(solana config get 2>/dev/null | awk -F': *' '/^RPC[ _]URL/{print $2}')
         log_ts "🔍 Solana CLI RPC (solana config): ${SOLANA_URL:-<unknown>}"
     fi
 
