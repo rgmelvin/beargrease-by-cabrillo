@@ -95,7 +95,7 @@ EXIT_VOLUME_CLEANUP_FAILED=38               # Volume cleanup failed (Step 11.2)
 EXIT_WALLET_CLEANUP_FAILED=39               # CI wallet cleanup failed (Step 10.1)
 EXIT_TEST_COMMAND_UNRESOLVED=40             # No test command could be resolved
 EXIT_ANCHOR_BUILD_FAILED=101                # anchor build failed (Step 7.1)
-EXIT_ANCHOR_DEPLOY_FAILED=102               # anchor deploy failed (step 7.2)
+EXIT_ANCHOR_DEPLOY_FAILED=102               # anchor deploy failed (Step 7.2)
 EXIT_ANCHOR_IDL_REFRESH_FAILED=103          # post-deploy anchor build failed (Step 7.2)
 EXIT_PROGRAM_VERIFICATION_FAILED=104        # Step 7.5: name/IDL/address verification failed
 EXIT_UPDATE_PROGRAM_ID_FAILED=105           # update-program-id.sh failed (file write/syntax)
@@ -333,6 +333,9 @@ done
 # Early bootstrap vars no longer needed
 unset  -v EARLY_SCRIPT_DIR EARLY_LIB_DIR
 
+# Tell helpers what the user actually ran
+export BG_ENTRYPOINT="${BG_ENTRYPOINT:-$0}"
+
 # --- Additional Beargrease helpers (sourced) ---
 for HELPER in \
   "$SCRIPTS_DIR/ensure-provider.sh" \
@@ -429,6 +432,24 @@ set -- "${ARGS[@]}"             # Replace $@ with parsed args for remainder of s
 
 log_verbose_ts "Parsed CLI arguments (post-parse): ${ARGS[*]}"
 
+# No Emergency Shutdown Option Reminder (if --no-emergency-shutdown is in effect)
+if [[ "${NO_EMERGENCY_SHUTDOWN:-false}" == "true" ]]; then
+  log_block <<EOF
+⚠️ EMERGENCY SHUTDOWN DISABLED (--no-emergency-shutdown)
+If a deployment/readiness check fails, the Solana validator container will be left RUNNING
+so you can troubleshoot. When you are done, stop and clean up manually:
+
+  1. Stop the container:
+      $VALIDATOR_SHUTDOWN_SCRIPT
+
+  2. (Local only) Remove validator Docker volumes:
+      $VOLUME_CLEANUP_SCRIPT
+
+  3. (Fallback) Force remove container + volumes (use with caution):
+      docker compose -f "$BEARGREASE_ROOT/docker-compose.yml" down -v
+EOF
+fi
+
 # Optional: warn if an ERR trap is present (we don't rely on it)
 if [[ "$VERBOSE" == "true" ]]; then
   if [[ -n "$(trap -p ERR)" ]]; then
@@ -507,7 +528,7 @@ if [[ $PREVALIDATOR_EXIT -ne 0 ]]; then
 
     3. Re-run this script:
 
-        ./scripts/run-tests.sh
+        $0
 EOF
   exit $EXIT_VALIDATOR_CONFLICT
 fi
@@ -715,7 +736,7 @@ if [[ $WAIT_FOR_VALIDATOR_EXIT -ne 0 ]]; then
       Replace <PID> with the actual process ID shown in the output.
 
     3. Retry this script:
-        ./scripts/run-tests.sh
+        $0
 EOF
 
   case $WAIT_FOR_VALIDATOR_EXIT in
@@ -804,7 +825,7 @@ if [[ $FUND_WALLETS_EXIT -ne 0 ]]; then
   log_block <<EOF
 💡 NEXT STEPS:
     1. Ensure that the Solana validator is running at $ANCHOR_PROVIDER_URL:
-        • Run: ./scripts/run-tests.sh (this will auto-launch the validator)
+        • Run: $0 (this will auto-launch the validator)
         • Or run manually: $START_VALIDATOR_SCRIPT
 
     2. Check validator health status:
@@ -815,7 +836,7 @@ if [[ $FUND_WALLETS_EXIT -ne 0 ]]; then
         • Run: solana airdrop 5 -k "$ANCHOR_WALLET"
 
     4. Retry this script:
-        ./scripts/run-tests.sh
+        $0
 EOF
   exit $EXIT_WALLET_FUNDING_FAILED
 else
@@ -848,7 +869,7 @@ fi
 log_ts "🔨 Building Anchor program..."
 log_ts "📦 Command: anchor build"
 
-anchor build
+anchor --provider.cluster localnet --provider.wallet "$ANCHOR_WALLET" build
 BUILD_EXIT=$?
 
 if [[ $BUILD_EXIT -ne 0 ]]; then
@@ -927,7 +948,7 @@ solana balance -k "$ANCHOR_WALLET" --url "$ANCHOR_PROVIDER_URL"
 log_ts "🚀 Deploying program to Solana validator..."
 log_ts "📦 Command: anchor deploy"
 
-anchor deploy
+anchor --provider.cluster localnet --provider.wallet "$ANCHOR_WALLET" deploy
 DEPLOY_EXIT=$?
 
 if [[ $DEPLOY_EXIT -ne 0 ]]; then
@@ -951,7 +972,7 @@ fi
 log_ts "🔁 Refreshing IDL output via anchor build (no functional changes expected)"
 log_ts "📦 Command: anchor build"
 
-anchor build
+anchor --provider.cluster localnet --provider.wallet "$ANCHOR_WALLET" build
 POST_DEPLOY_BUILD_EXIT=$?
 
 if [[ $POST_DEPLOY_BUILD_EXIT -ne 0 ]]; then
@@ -1011,11 +1032,11 @@ if [[ -z "${CI:-}" ]]; then
   log_block <<EOF
 💡 To override this delay, use:
 
-      ./scripts/run-tests.sh --sleep <seconds>
+      "$0" --sleep <seconds>
 
 Example: 
 
-      ./scripts/run-tests.sh --sleep 5
+      "$0" --sleep 5
 EOF
 fi
 
@@ -1224,13 +1245,13 @@ if [[ "$WAIT_FOR_PROGRAM_EXIT" -ne 0 ]]; then
 
     3. Retry this script after waiting longer or increasing sleep delay:
 
-          ./scripts/run-tests.sh --sleep 5
+          $0 --sleep 5
 
     4. If failures persist, restart from a clean state:
 
           $EMERGENCY_SCRIPT
           docker system prune --volumes --force
-          ./scripts/run-tests.sh
+          $0
 EOF
   fi
 fi
@@ -1267,17 +1288,32 @@ if [[ $WAIT_FOR_PROGRAM_EXIT -ne 0 ]]; then
 
     # fall through (no exit): Steps 9-11 will shut down / clean up
   elif [[ "${NO_EMERGENCY_SHUTDOWN:-false}" == "true" ]]; then
-    log_ts "❌ wait-for-program.ts failed. Skipping emergency shutdown due to --no-emergency-shutdown."
+    log_ts "❌ wait-for-program.ts failed. Skipping automatic emergency shutdown (--no-emergency-shutdown)."
     log_block <<EOF
-💡 NEXT STEPS:
-    1. Inspect validator logs:
-          docker logs solana-test-validator | grep -i "$PROGRAM_ID"
-    2. Clean up manually if needed:
-          $EMERGENCY_SCRIPT
+🚧 TROUBLESHOOTING MODE ACTIVE
+Because --no-emergency-shutdown is set, the validator will remain running.
+
+💡 NEXT STEPS (clean up when finished):
+    A) Inspect recent logs:
+          docker logs solana-test-validator --since=5m | grep -i "$PROGRAM_ID" || true
+
+    B) Stop the validator:
+          $VALIDATOR_SHUTDOWN_SCRIPT
+
+    C) (Local only) Remove validator volumes to reclaim disk:
+          $VOLUME_CLEANUP_SCRIPT
+    
+    D) (Nuclear option) Force down + remove volumes (use with care):
+          docker compose -f "$BEARGREASE_ROOT/docker/docker-compose.yml" down -v
+
+    E) To re-enable automatic cleanup next run, omit --no-emergency-shutdown.
 EOF
+    # Leave validator running for troubleshooting; prevent EXIT trap from cleaning it up
+    disarm_emergency_trap
     exit $EXIT_WAIT_FOR_PROGRAM_FAILURE   # 121
 
   else
+    log_ts "🧭 Searched logs for Program ID: $Program_ID"
     log_ts "🛑 wait-for-program.ts failed to detect deployed program logs within allowed attempts."
     log_ts "⚠️ Triggering emergency shutdown to remove validator container and reclaim disk space."
 
@@ -1299,6 +1335,8 @@ EOF
       else
         log_ts "✅ Emergency shutdown completed successfully."
         log_ts "❌ Exiting due to wait-for-program.ts failure (after emergency shutdown)."
+        # Cleanup already performed; prevent EXIT trap from running emergency shutdown again
+        disarm_emergency_trap
         exit $EXIT_WAIT_FOR_PROGRAM_SHUTDOWN
       fi
     else
@@ -1306,7 +1344,7 @@ EOF
       log_block <<EOF
 💡 NEXT STEPS:
     1. Ensure Beargrease is checked out as a Git subdirectory of the parent repo.
-    2. Re-run ./scripts/run-tests.sh from project root.
+    2. Re-run $0 from project root.
 
 📁 Expected script location:
     $EMERGENCY_SCRIPT
@@ -1387,7 +1425,7 @@ EOF
 
     # Helpful guidance on failure
     if [[ $TEST_EXIT_CODE -ne 0 ]]; then
-      log_block <<'EOF'
+      log_block <<EOF
 💡 NEXT STEPS:
     1. Review the test failure output above (or open the captured log if --log-tests was used).
     2. Common causes:
@@ -1395,7 +1433,7 @@ EOF
           • TypeScript / ESM loader issues in your test setup
           • Validator not fully ready (increase --sleep or re-run)
     3. Try running locally with verbose diagnostics:
-          ./beargrease/scripts/run-tests.sh --verbose
+          $0 --verbose
     4. If using TypeScript tests, confirm your PM + lockfile alignment:
           • Stay on yarn: remove package-lock.json, commit yarn.lock
           • or use npm:   remove yarn.lock, commit package-lock.json

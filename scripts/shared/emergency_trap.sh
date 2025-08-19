@@ -94,3 +94,9 @@ install_emergency_trap() {
     BG_EMERGENCY_TRAP_INSTALLED=1
     return 0
 }
+
+# Public helper: disarm the emergency trap (used when the validator is intentionally kept running)
+disarm_emergency_trap() {
+    trap - EXIT INT TERM HUP QUIT
+    BG_EMERGENCY_TRAP_INSTALLED=0
+}

@@ -44,13 +44,13 @@ ensure_provider() {
                 log_ts "✅ Local wallet generated at .wallet/id.json"
             else
                 log_ts "❌ Failed to generate local wallet with solana-keygen."
-                log_block <<'EOF'
+                log_block <<EOF
 💡 NEXT STEPS:
     1. Ensure 'solana-keygen' is installed and on your PATH.
     2. Generate manually as a fallback:
         mkdir -p .wallet
         solana-keygen new --no-bip39-passphrase -o .wallet/id.json
-    3. Re-run with: ./scripts/run-tests.sh --auto-wallet
+    3. Re-run with: ${BG_ENTRYPOINT:-$0} --auto-wallet
 EOF
                 return "$EXIT_WALLET_SETUP_FAILED"
             fi
