@@ -87,10 +87,10 @@ EXIT_UPDATE_IDL_FAILED=49                 # jq failed writing IDL metadata.addre
 # 🔖 Constants and Path Setup
 # ----------------------------------------------------------------------
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
 SHARED_DIR="$SCRIPT_DIR/shared"
 source "$SHARED_DIR/fallback_log_verbose_ts.sh"
-PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"
+PROJECT_ROOT="${PROJECT_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 ANCHOR_TOML="$PROJECT_ROOT/Anchor.toml"
 TARGET_DEPLOY="$PROJECT_ROOT/target/deploy"
 TARGET_IDL="$PROJECT_ROOT/target/idl"
@@ -291,7 +291,7 @@ LIB_RS_PATH="$PROJECT_ROOT/programs/$PROGRAM_NAME/src/lib.rs"
 if [[ -f "$LIB_RS_PATH" ]]; then
   log_ts "✏️ Updating declare_id! in $LIB_RS_PATH"
 
-  SED_LIB_OUTPUT=$(sed -i.bak -E "s|^declare_id!\(\"[^\"]+\"\);|declare_id!(\"$PROGRAM_ID\");|" "$LIB_RS_PATH" 2>&1)
+  SED_LIB_OUTPUT=$(sed -i.bak -E "s|^[[:space:]]*declare_id!\(\"[^\"]+\"\);|declare_id!(\"$PROGRAM_ID\");|" "$LIB_RS_PATH" 2>&1)
   SED_LIB_EXIT=$?
 
   log_verbose_ts "📦 sed exit code (lib.rs): $SED_LIB_EXIT"
@@ -337,14 +337,14 @@ if [[ -f "$IDL_PATH" ]]; then
 
   if ! command -v jq >/dev/null 2>&1; then
     log_ts "⚠️ 'jq' not found; skipping IDL metadata.address injection."
-    log_block <<'EOF'
+    log_block <<EOF
 💡 NEXT STEPS:
   1. Install jq:
         • macOS: brew install jq
         • Ubuntu/Debian: sudo apt-get install jq
         • Fedora: sudo dnf install jq
   2. Re-run Beargrease:
-        ./beargrease/scripts/run-tests.sh
+        ${SCRIPT_DIR}/run-tests.sh
 EOF
   else
     TMP_IDL="${IDL_PATH}.tmp"
@@ -363,7 +363,7 @@ EOF
   2. Regenerate the IDL cleanly:
         anchor build
   3. Re-run the tests:
-        ./beargrease/scripts/run-tests.sh
+        ${SCRIPT_DIR}/run-tests.sh
 EOF
     fi
   fi
@@ -376,7 +376,7 @@ else
   2. Verify the IDL path exists:
         ls "$PROJECT_ROOT/target/idl/${PROGRAM_NAME}.json"
   3. Re-run:
-        ./beargrease/scripts/run-tests.sh
+        ${SCRIPT_DIR}/run-tests.sh
 EOF
 fi
 
