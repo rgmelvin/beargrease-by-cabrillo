@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 # ----------------------------------------------------------------------
 # 🐻 ci_guard.sh - Beargrease Shared CI Guard
 # ----------------------------------------------------------------------
@@ -27,17 +28,20 @@
 #
 # ----------------------------------------------------------------------
 
-# Prevent direct execution
+# Prevent direct execution (use shared exit codes)
+# shellcheck source=./exit_codes.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/exit_codes.sh"
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     echo "❌ This script is a shared module and must be sourced, not executed directly."
-    exit 99
+    exit "${EXIT_SHARED_MODULE_DIRECT}"
 fi
 
 ci_guard() {
   local script_name="${1:-unknown-script.sh}"
-
-  if [[ "${CI:-}" == "true" ]]; then
-    log_ts "🏃‍♂️ Skipping $script_name in CI environment."
-    exit 0
+  # Allow when orchestrated, otherwise skip in CI
+  if [[ "${CI:-}" == "true" && "${BG_ORCHESTRATED:-0}" != "1" ]]; then
+    log_ts "🏃‍♂️ Skipping $script_name in CI environment (local-only script)."
+    # Non-fatal skip by default:
+    exit "${EXIT_CI_GUARD}"
   fi
 }

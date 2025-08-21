@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
-
 # ----------------------------------------------------------------------
 # 🐻 Beargrease Helper: emergency_trap.sh
 # ----------------------------------------------------------------------
@@ -8,7 +7,7 @@
 #   Install a trap that runs emergency shutdown on unexpected exits,
 #   while preserving original exit codes and honoring --no-emergency-shutdown
 #   for wait-for-program (121) failures.
-# 
+#
 # Context:
 #   Sourced by run-tests.sh.
 #
@@ -29,8 +28,7 @@
 # ----------------------------------------------------------------------
 
 install_emergency_trap() {
-    local emergency_script="${1-}"
-    readonly emergency_script
+    local -r emergency_script="${1-}"
 
     if [[ -z "$emergency_script" ]]; then
         log_ts "⚠️ install_emergency_trap called with empty path; skipping."
@@ -46,7 +44,7 @@ install_emergency_trap() {
         local exit_code=$?
         local reason="${1-EXIT}"; shift || true
         local script_path="${1-}"
-        
+
         trap - EXIT INT TERM HUP QUIT      # prevent re-entry if the emergency script exits or signals fire again
 
         if [[ "$reason" == "EXIT" ]]; then
@@ -86,11 +84,11 @@ install_emergency_trap() {
     }
 
     # shellcheck disable=SC2064
-    trap "__bg_emergency_cleanup EXIT '$emergency_script'" EXIT
-    trap "__bg_emergency_cleanup INT '$emergency_script'" INT
-    trap "__bg_emergency_cleanup TERM '$emergency_script'" TERM
-    trap "__bg_emergency_cleanup HUP '$emergency_script'" HUP
-    trap "__bg_emergency_cleanup QUIT '$emergency_script'" QUIT
+    trap '__bg_emergency_cleanup EXIT "$emergency_script"' EXIT
+    trap '__bg_emergency_cleanup INT "$emergency_script"' INT
+    trap '__bg_emergency_cleanup TERM "$emergency_script"' TERM
+    trap '__bg_emergency_cleanup HUP "$emergency_script"' HUP
+    trap '__bg_emergency_cleanup QUIT "$emergency_script"' QUIT
     BG_EMERGENCY_TRAP_INSTALLED=1
     return 0
 }

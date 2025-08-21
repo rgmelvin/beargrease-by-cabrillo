@@ -1,0 +1,41 @@
+# .pre-commit-config.yaml
+# Pin revisions and occasionally run: pre-commit autoupdate
+minimum_pre_commit_version: "3.5.0"
+default_stages: [pre-commit]
+
+repos:
+  # Basic hygiene
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-merge-conflict
+      - id: check-executables-have-shebangs
+      - id: mixed-line-ending
+
+  # Shell formatting (shfmt)
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: v3.7.0-1
+    hooks:
+      - id: shfmt
+        args: ["-i", "2", "-ci", "-bn"]
+        files: ^beargrease/(docker|scripts)/.*\.sh$
+
+  # Shell linting (ShellCheck) - respects your .shellcheckrc
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck
+        args: ["-S", "style"]
+        files: ^beargrease/(docker|scripts)/.*\.sh$
+
+  # bash syntax check (fast)
+  - repo: local
+    hooks:
+      - id: bash-syntax
+        name: bash -n (syntax check)
+        entry: bash -c 'rc=0; for f in "$@"; do bash -n "$f" || rc=1; done; exit $rc' --
+        language: system
+        files: ^beargrease/(docker|scripts)/.*\.sh$
+        pass_filenames: true

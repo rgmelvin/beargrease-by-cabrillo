@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
-
 # ----------------------------------------------------------------------
 # 🐻 Beargrease Helper: ensure-provider.sh
 # ----------------------------------------------------------------------
@@ -158,7 +157,9 @@ EOF
 
         if ! grep -qE '^[ \t]*\[provider\][ \t]*$' "$ANCHOR_TOML_PATH"; then
             log_ts "❌ Post-edit check: [provider] block missing; reverting."
-            [[ -f "${ANCHOR_TOML_PATH}.BAK" ]] && cp -a "${ANCHOR_TOML_PATH}.BAK" "$ANCHOR_TOML_PATH" || true
+            if [[ -f "${ANCHOR_TOML_PATH}.BAK" ]]; then
+                cp -a "${ANCHOR_TOML_PATH}.BAK" "$ANCHOR_TOML_PATH" || :
+            fi
             return "$EXIT_ANCHOR_TOML_MISSING"
         fi
     fi
@@ -168,9 +169,12 @@ EOF
 
     log_ts "🔍 Effective RPC for Anchor (env override): ${ANCHOR_PROVIDER_URL:-<unset>}"
     if command -v solana >/dev/null 2>&1; then
-        local SOLANA_URL
-        SOLANA_URL=$(solana config get 2>/dev/null | awk -F': *' '/^RPC[ _]URL/{print $2}')
-        log_ts "🔍 Solana CLI RPC (solana config): ${SOLANA_URL:-<unknown>}"
+        SOLANA_CLI_RPC="$(solana config get 2>/dev/null | sed -n 's/^RPC URL: //p' | head -n1)"
+        if [[ -n "$SOLANA_CLI_RPC" ]]; then
+            log_ts "🔍 Solana CLI RPC (solana config): $SOLANA_CLI_RPC"
+        else
+            log_ts "🔍 Solana CLI RPC (solana config): <unavailable>"
+        fi
     fi
 
     return 0

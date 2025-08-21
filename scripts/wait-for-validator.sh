@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 set -euo pipefail
 
 # ----------------------------------------------------------------------
@@ -149,7 +150,7 @@ sleep 2
 # 🔧 Configuration: RPC Probe vs Main Health Check
 # ----------------------------------------------------------------------
 # RPC_PROBE_MAX_RETRIES:
-#   Number of quick attempts to detect basic RPC reachability before 
+#   Number of quick attempts to detect basic RPC reachability before
 #   entering the full health check loop.
 #
 # MAX_RETRIES and SLEEP_INTERVAL:

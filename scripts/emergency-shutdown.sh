@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 set -euo pipefail
 
 # ----------------------------------------------------------------------
@@ -40,7 +41,7 @@ set -euo pipefail
 #        └─ beargrease/
 #            └─ scripts/
 #                └─ emergency-shutdown.sh
-# 
+#
 # ----------------------------------------------------------------------
 #
 # Exit Code Reference:

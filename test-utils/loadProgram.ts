@@ -25,4 +25,3 @@ export async function loadProgram(programName: string): Promise<Program<Idl>> {
     const provider = AnchorProvider.env();
     return new Program(idl, programId, provider);
 }
-    

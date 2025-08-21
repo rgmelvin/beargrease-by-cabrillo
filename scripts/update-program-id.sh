@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 set -euo pipefail
 
 # ----------------------------------------------------------------------
@@ -27,7 +28,7 @@ set -euo pipefail
 # License: MIT
 # Source: https://github.com/rgmelvin/beargrease-by-cabrillo
 # Version: v1.1.1 (2025-07-10)
-# 
+#
 # ----------------------------------------------------------------------
 #
 # Usage:
@@ -313,7 +314,7 @@ EOF
 
   log_ts "✅ declare_id! updated successfully in lib.rs"
 
-    
+
   if [[ "$NO_BACKUP" == true || "$IS_CI" == true ]]; then
     rm -f "${LIB_RS_PATH}.bak"
     log_ts "🗑️ Removed lib.rs backup (.bak)."
@@ -365,6 +366,7 @@ EOF
   3. Re-run the tests:
         ${SCRIPT_DIR}/run-tests.sh
 EOF
+      exit "$EXIT_UPDATE_IDL_FAILED"
     fi
   fi
 else

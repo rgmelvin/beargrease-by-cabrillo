@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 set -euo pipefail
 
 # ----------------------------------------------------------------------
@@ -25,7 +26,7 @@ set -euo pipefail
 #
 # ----------------------------------------------------------------------
 #
-# Context: 
+# Context:
 #   This script creates a new test wallet for Beargrease-based test workflows.
 #   It is called by orchestration scripts or used directly by developers.
 #   It creates a wallet either inside the validator container or locally,
@@ -108,7 +109,8 @@ log_ts "🐻 [$(basename "$0")] Starting Beargrease test wallet creation script.
 # 🔖 Step 1: Prompt for Wallet Name and Handle Existing Wallet
 # ----------------------------------------------------------------------
 
-read -p "🔖 Enter a name for your test wallet (e.g. alice, test-user): " WALLET_NAME
+printf '🔖 Enter a name for your test wallet (e.g. alice, test-user): ' >&2
+IFS= read -r WALLET_NAME
 WALLET_NAME="$(echo "$WALLET_NAME" | xargs)"
 
 if [[ -z "$WALLET_NAME" ]]; then
@@ -135,18 +137,24 @@ if [[ -f "$KEYPAIR_FILE" ]]; then
     log_ts "🗑️ Existing wallet file removed."
 fi
 
+# Ensure the wallets directory exists (prevents cd failure under set -e)
+mkdir -p "$WALLETS_DIR"
+
+# Compute absolute path to the keypair file
+ABS_KEYPAIR_FILE="$(cd -P -- "$(dirname -- "$KEYPAIR_FILE")" && pwd)/$(basename -- "$KEYPAIR_FILE")"
+
 # ----------------------------------------------------------------------
 # 🔐 Step 2: Generate Keypair - Container vs. Local Fallback
 # ----------------------------------------------------------------------
 
-if docker ps --format '{{.Names}}' | grep -q "^solana-test-validator$"; then
+if docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}\$"; then
     # ----------------------------------------------------------------------
     # 🐳 Container Mode: Generate Keypair Inside Validator
     # ----------------------------------------------------------------------
 
     log_ts "🐳 Validator container detected. Generating new keypair inside container..."
 
-    KEYGEN_OUTPUT=$(docker exec solana-test-validator solana-keygen new --no-bip39-passphrase --outfile /root/.config/solana/$WALLET_NAME.json --force 2>&1)
+    KEYGEN_OUTPUT=$(docker exec solana-test-validator solana-keygen new --no-bip39-passphrase --outfile "/root/.config/solana/$WALLET_NAME.json" --force 2>&1)
     EXEC_EXIT=$?
 
     log_verbose_ts "📦 docker exec solana-keygen exit code: $EXEC_EXIT"
@@ -164,14 +172,14 @@ EOF
         exit 34
     fi
 
-    CP_OUTPUT=$(docker cp solana-test-validator:/root/.config/solana/$WALLET_NAME.json "$KEYPAIR_FILE" 2>&1)
+    CP_OUTPUT=$(docker cp "solana-test-validator:/root/.config/solana/$WALLET_NAME.json" "$KEYPAIR_FILE" 2>&1)
     CP_EXIT=$?
 
     log_verbose_ts "📦 docker cp exit code: $CP_EXIT"
     log_verbose_ts "🔍 docker cp output:"
     log_verbose "$CP_OUTPUT"
 
-    PUBKEY_OUTPUT=$(docker exec solana-test-validator solana-keygen pubkey /root/.config/solana/$WALLET_NAME.json 2>&1)
+    PUBKEY_OUTPUT=$(docker exec solana-test-validator solana-keygen pubkey "/root/.config/solana/$WALLET_NAME.json" 2>&1)
     PUBKEY_EXIT=$?
 
     log_verbose_ts "📦 docker exec solana-keygen pubkey exit code: $PUBKEY_EXIT"
@@ -185,7 +193,7 @@ else
     # ----------------------------------------------------------------------
 
     log_ts "⚠️ Container not running. Falling back to local solana-keygen..."
-    
+
     KEYGEN_OUTPUT=$(solana-keygen new --no-bip39-passphrase --outfile "$KEYPAIR_FILE" --force 2>&1)
     LOCAL_EXIT=$?
 
@@ -225,7 +233,8 @@ ATTEMPT=1
 log_ts "💡 You will have $MAX_ATTEMPTS attempts to enter a valid SOL amount."
 
 while [[ $ATTEMPT -le $MAX_ATTEMPTS ]]; do
-    read -r -p "💰 How much SOL to airdrop? (default: 2): " AMOUNT_SOL_RAW
+    printf '💰 How much SOL to airdrop? (default: 2): ' >&2
+    IFS= read -r AMOUNT_SOL_RAW
     AMOUNT_SOL="${AMOUNT_SOL_RAW:-2}"
     AMOUNT_SOL="$(echo "$AMOUNT_SOL" | xargs)"
 
@@ -284,7 +293,7 @@ log_ts "📝 Writing wallet environment to $ENV_FILE..."
 
 {
   echo "BG_WALLET_NAME=$WALLET_NAME"
-  echo "ANCHOR_WALLET=$(pwd)/$KEYPAIR_FILE"
+  echo "ANCHOR_WALLET=$ABS_KEYPAIR_FILE"
   echo "ANCHOR_PROVIDER_URL=http://localhost:8899"
 } > "$ENV_FILE"
 

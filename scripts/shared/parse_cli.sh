@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 # ----------------------------------------------------------------------
 # 🐻 parse_cli.sh - Beargrease Shared CLI Flag Parsing
 # ----------------------------------------------------------------------
@@ -126,7 +127,7 @@ _show_version() {
     echo "❌ Cannot locate version.sh at expected path: $version_script"
     echo "💡 Ensure Beargrease is checked out with full script tree intact."
   fi
-  
+
 }
 
 handle_help_and_version() {

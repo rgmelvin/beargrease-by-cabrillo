@@ -1,8 +1,8 @@
 # <img src="Images/BeargreaseIcon.png" alt="BeargreaseIcon" width="75" /> Beargrease Beginner Guide (Unified for Local and CI Use)
 
-> Version: `v1.1.0` • Maintained by: [Cabrillo! Labs](https://github.com/rgmelvin/beargrease-by-cabrillo)  
-> 
-> This is the canonical beginner guide for Beargrease v1.1.0.  
+> Version: `v1.1.0` • Maintained by: [Cabrillo! Labs](https://github.com/rgmelvin/beargrease-by-cabrillo)
+>
+> This is the canonical beginner guide for Beargrease v1.1.0.
 > If you are using an earlier version, consult the [archive](./archive/).
 
 
@@ -709,7 +709,7 @@ async fn test_example() {
     let payer = Keypair::new();
     let client = Client::new_with_options(Cluster::Localnet, Rc::new(payer), CommitmentConfig::processed());
     let program = client.program(Pubkey::from_str("YourProgramIdHere").unwrap());
-    
+
     // Your test logic here
 }
 ```
@@ -749,13 +749,13 @@ Beargrease will not scaffold your test files, mock accounts, or show you how to 
 
 If you need help writing test logic itself, these resources are recommended:
 
-- 📘 **Anchor Book – Chapter 3: Testing**  
+- 📘 **Anchor Book – Chapter 3: Testing**
   → https://book.anchor-lang.com/chapter_3/testing.html
-- 📁 **Official Coral Anchor Examples**  
+- 📁 **Official Coral Anchor Examples**
   → https://github.com/coral-xyz/anchor/tree/master/examples
-- 📦 **Marinade Finance** (production-grade Anchor tests)  
+- 📦 **Marinade Finance** (production-grade Anchor tests)
   → https://github.com/marinade-finance/liquid-staking-program
-- 🧪 **Placebo Project** – A minimal working Anchor test suite  
+- 🧪 **Placebo Project** – A minimal working Anchor test suite
   → https://github.com/rgmelvin/placebo
 
 Beargrease assumes you have tests. It helps you run them—fast, reproducibly, and in CI.
@@ -2332,7 +2332,7 @@ Where other tools give you fragments—an RPC, a logger, a wallet manager—Bear
 
 From here, we move into the Appendices, where you will find troubleshooting guides, CLI references, environment notes, and deeper insights. But if you have reached this point, you are no longer a beginner. You are orchestrating reality.
 
-# 
+#
 
 ---
 
@@ -5317,4 +5317,4 @@ uses: rgmelvin/beargrease-by-cabrillo@v1.0.36
 
 ------
 
-## 
+##

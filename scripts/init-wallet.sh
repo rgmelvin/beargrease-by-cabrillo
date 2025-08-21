@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 set -euo pipefail
 
 # ----------------------------------------------------------------------
@@ -135,7 +136,7 @@ if [[ -n "${BEARGREASE_WALLET_SECRET:-}" ]]; then
 EOF
         exit 28
     fi
-    
+
     chmod 600 "$WALLET_OUTPUT_PATH"
     export ANCHOR_WALLET="$WALLET_OUTPUT_PATH"
     export BEARGREASE_WALLET_WAS_INJECTED=true
@@ -158,4 +159,3 @@ fi
 log
 log_ts "✅ [$(basename "$0")] completed successfully. Wallet initialization verified."
 exit 0
-

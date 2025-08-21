@@ -64,30 +64,30 @@ You do not need to configure flags, override behavior, or toggle between modes. 
 
 ## ✨ Key Features
 
-### Environment Awareness  
-- Automatically detects CI vs local context  
-- Chooses wallet location and wait timings accordingly  
+### Environment Awareness
+- Automatically detects CI vs local context
+- Chooses wallet location and wait timings accordingly
 
-### Validator Lifecycle via Docker  
-- Runs validator in a clean container  
-- Avoids port conflicts and residual ledger state  
+### Validator Lifecycle via Docker
+- Runs validator in a clean container
+- Avoids port conflicts and residual ledger state
 
-### Wallet Management  
-- **Local Mode**: Generates and stores keypairs in `.ledger/wallets/`  
-- **CI Mode**: Accepts `BEARGREASE_WALLET_SECRET` and decodes it inside the container  
+### Wallet Management
+- **Local Mode**: Generates and stores keypairs in `.ledger/wallets/`
+- **CI Mode**: Accepts `BEARGREASE_WALLET_SECRET` and decodes it inside the container
 
-### Program ID Injection  
-- Patches `Anchor.toml` and `lib.rs` with the correct deployed address  
-- Prevents `DeclaredProgramIdMismatch` errors  
+### Program ID Injection
+- Patches `Anchor.toml` and `lib.rs` with the correct deployed address
+- Prevents `DeclaredProgramIdMismatch` errors
 
-### Test Language Detection  
-- Runs Mocha for `.mts`, `.ts`, `.js`  
-- Runs `anchor test` for `.rs`  
-- Chooses based on project contents automatically  
+### Test Language Detection
+- Runs Mocha for `.mts`, `.ts`, `.js`
+- Runs `anchor test` for `.rs`
+- Chooses based on project contents automatically
 
-### Transparent Script Control  
-- All behavior exposed via simple Bash/TS scripts  
-- Easy to adapt, extend, or debug  
+### Transparent Script Control
+- All behavior exposed via simple Bash/TS scripts
+- Easy to adapt, extend, or debug
 
 ---
 
@@ -126,16 +126,16 @@ Beargrease is one of the few tools that supports both Rust and TypeScript in bot
 
 A Beargrease test run consists of 10 internal steps:
 
-1. Start the validator container  
-2. Check validator health  
-3. Create or decode wallet  
-4. Fund wallet if needed  
-5. Build the Anchor program  
-6. Deploy to local validator  
-7. Inject program ID into source files  
-8. Wait for indexer to see the program  
-9. Run tests (Mocha or Anchor)  
-10. Shut down container and clean up  
+1. Start the validator container
+2. Check validator health
+3. Create or decode wallet
+4. Fund wallet if needed
+5. Build the Anchor program
+6. Deploy to local validator
+7. Inject program ID into source files
+8. Wait for indexer to see the program
+9. Run tests (Mocha or Anchor)
+10. Shut down container and clean up
 
 Each step is observable, modifiable, and fully automated. You can inspect or override any part of the flow.
 
@@ -158,17 +158,17 @@ Scripts are written in Bash or TypeScript, and designed to be readable and porta
 
 Beargrease comes with extensive, professional-grade documentation.
 
-- **Start here**  
-  → [Beargrease Beginner’s Guide (v1.1.0)](https://github.com/rgmelvin/beargrease-by-cabrillo/blob/main/docs/BeginnerGuide.md)  
+- **Start here**
+  → [Beargrease Beginner’s Guide (v1.1.0)](https://github.com/rgmelvin/beargrease-by-cabrillo/blob/main/docs/BeginnerGuide.md)
   A complete walkthrough for running tests in Local Mode and CI Mode.
 
-- **Understand how it works**  
-  → [Visual Architecture Diagram](https://github.com/rgmelvin/beargrease-by-cabrillo/blob/main/docs/assets/beargrease-architecture.svg)  
+- **Understand how it works**
+  → [Visual Architecture Diagram](https://github.com/rgmelvin/beargrease-by-cabrillo/blob/main/docs/assets/beargrease-architecture.svg)
   See exactly what scripts run, in what order, and where they can fail.
 
-- **Try it in a real project**  
-  → [Placebo Example Repository](https://github.com/rgmelvin/placebo)  
+- **Try it in a real project**
+  → [Placebo Example Repository](https://github.com/rgmelvin/placebo)
   A working Anchor program using Beargrease with Mocha and TypeScript tests.
 
-- **Build your own test harness**  
+- **Build your own test harness**
   Beargrease is designed to be readable and modular. Copy, customize, and evolve it as needed.

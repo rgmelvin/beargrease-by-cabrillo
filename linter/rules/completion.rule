@@ -4,7 +4,7 @@ set -euo pipefail
 # ----------------------------------------------------------------------
 # 🧪 Beargrease Linter Rule: Completion Log Check
 # ----------------------------------------------------------------------
-# 
+#
 # Verifies that the target script includes a final log statement signaling
 # unambiguous successful completion
 #

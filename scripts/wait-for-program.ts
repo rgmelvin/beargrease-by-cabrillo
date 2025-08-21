@@ -4,46 +4,46 @@
  * --------------------------------------------------------------------------------
  * Probes validator by invoking say_hello() repeatedly until the
  * expected program log is detected in transaction logs.
- * 
+ *
  * ✅ **Purpose:**
  *    - Confirms that the deployed program is fully executable, not just deployed.
  *    - Prevents race conditions where tests run before the validator indexes the program.
- * 
+ *
  * ✅ **Usage Context:**
  *    - Compatible with both local and CI environments.
  *    - Typically called after deployment in Beargrease test flow.
- * 
+ *
  * Provides rigorous evidentiary proof of readiness and clear actionable steps on failure.
- * 
+ *
  * ❗ Requires @coral-xyz/anchor v0.31.1+ (ESM module support).
- * 
+ *
  * Maintainer: Cabrillo Labs, Ltd. 2025
  * License: MIT
  * Source: https://github.com/rgmelvin/beargrease-by-cabrillo
  * Version: v1.1.1 (2025-07-10)
- * 
+ *
  * --------------------------------------------------------------------------------
- * 
+ *
  * Usage:
  *    tsx scripts/wait-for-program.ts [--verbose] [--help]
- * 
+ *
  * Options:
  *    --verbose   Enables detailed diagnostic output, including transaction logs.
  *    --help      Displays this help message and exits.
- * 
+ *
  * --------------------------------------------------------------------------------
- * 
+ *
  * Context:
  *    Solana validators sometimes delay log readiness after deployment.
  *    This script ensures that the program has fully indexed and can execute transactions.
- * 
+ *
  * --------------------------------------------------------------------------------
- * 
+ *
  * Exit Code Reference:
  *   0    - Success
  *   51   - Program log detection failure (execution readiness not confirmed)
  *   52   - Unhandled script error (code execution, uncaught error)
- * 
+ *
  * --------------------------------------------------------------------------------
  */
 
@@ -181,7 +181,7 @@ async function printDiagnostics(): Promise<void> {
   console.log(`🔊 Verbose mode: ${VERBOSE}`);
 
   await printDiagnostics();
-  
+
   try {
 
     const anchorTomlContent = readFileSync(path.resolve("Anchor.toml"), "utf8");
@@ -195,8 +195,8 @@ async function printDiagnostics(): Promise<void> {
     console.log("  📦 Program Name          :", programName);
     console.log("  🔑 Program ID (Anchor)   :", programId.toBase58());
     console.log("  🧬 IDL metadata.address  :", idl?.metadata?.address);
-    
-    
+
+
 
     const provider = AnchorProvider.env();
     setProvider(provider);

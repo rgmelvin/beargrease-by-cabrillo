@@ -14,7 +14,7 @@ set -euo pipefail
 # Version: 0.1.0
 #
 # ----------------------------------------------------------------------
-# 
+#
 # Exit Code Reference:
 #   0   - Success
 #   95  - CI guard missing or undocumented
@@ -52,7 +52,7 @@ CI_GUARD_PATTERN='if [[ "${CI:-}" == "true" ]]; then'
 # Check for CI-safe declaration in the header.
 CI_SAFE_DECLARATION='# ✅ CI-safe: This script performs no destructive operations'
 
-HAS_CI_GUARD=false 
+HAS_CI_GUARD=false
 HAS_CI_SAFE_DECLARATION=false
 
 # Check for the guard in the script body.

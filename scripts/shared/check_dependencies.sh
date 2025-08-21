@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
+
 # ----------------------------------------------------------------------
 # 🐻 check_dependencies.sh - Beargrease Shared Dependency Check
 # ----------------------------------------------------------------------
@@ -7,7 +9,7 @@
 # Designed for modular sourcing to keep scripts clean and maintainable.
 #
 # Beargrease Dependency Directive (2025-07-16)
-# 
+#
 # Maintainer: Cabrillo Labs, Ltd. 2025
 # License: MIT
 # Source: https://github.com/rgmelvin/beargrease-by-cabrillo

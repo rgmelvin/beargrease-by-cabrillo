@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 set -euo pipefail
 
 # ----------------------------------------------------------------------
@@ -89,7 +90,7 @@ CHANGELOG_FILE="$PROJECT_ROOT/CHANGELOG.md"
 # 🚨 Fail If Version Metadata Is Unavailable
 # ----------------------------------------------------------------------
 
-if [[ -z "$BEARGREASE_VERSION:-}" || "$BEARGREASE_VERSION" == "UNKNOWN" ]]; then
+if [[ -z "${BEARGREASE_VERSION:-}" || "${BEARGREASE_VERSION}" == "UNKNOWN" ]]; then
   log_ts "❌ VERSION metadata not found or unreadable."
   log_block <<EOF
 💡 NEXT STEPS:

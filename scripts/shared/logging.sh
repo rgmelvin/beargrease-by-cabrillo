@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 # ----------------------------------------------------------------------
 # 🐻 logging.sh - Beargrease Shared Logging Functions
 # ----------------------------------------------------------------------
@@ -16,15 +17,19 @@
 #
 # ----------------------------------------------------------------------
 
-# Prevent direct execution
+# Prevent direct execution (use shared exit codes)
+# shellcheck source=./exit_codes.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/exit_codes.sh"
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     echo "❌ This script is a shared module and must be sourced, not executed directly."
-    exit 99
+    exit "${EXIT_SHARED_MODULE_DIRECT}"
 fi
 
 # Timestamp function (always prints, no newline)
+# (Optional Switch to ISO-8601 UTC for consistent cross-host logs.)
 timestamp() {
-    echo -n "$(date '+%Y-%m-%d %H:%M:%S')"
+  # ISO-8601 UTC (e.g., 2025-08-20T16:22:45Z)
+    printf '%s' "$(date '+%Y-%m-%d %H:%M:%SZ')"
 }
 
 # Standard log (no timestamp by default for clarity)
@@ -34,19 +39,21 @@ log() {
 
 # Timestamped log
 log_ts() {
-    echo "$(timestamp) $@"
+    printf '%s ' "$(timestamp)"
+    printf '%s ' "$@"
+    printf '\n'
 }
 
 # Verbose log (prints only if VERBOSE=true)
 log_verbose() {
-    if [[ "$VERBOSE" == true ]]; then
+    if [[ "${VERBOSE:-false}" == true ]]; then
       log "$@"
     fi
 }
 
 # Verbose log with timestamp
 log_verbose_ts() {
-    if [[ "$VERBOSE" == true ]]; then
+    if [[ "${VERBOSE:-false}" == true ]]; then
       log_ts "$@"
     fi
 }
@@ -65,14 +72,14 @@ log_block_ts() {
 
 # Verbose multi-line block log
 log_block_verbose() {
-    if [[ "$VERBOSE" == true ]]; then
+    if [[ "${VERBOSE:-false}" == true ]]; then
       cat -
     fi
 }
 
 # Verbose multi-line block log with timestamp
 log_block_verbose_ts() {
-    if [[ "$VERBOSE" == true ]]; then
+    if [[ "${VERBOSE:-false}" == true ]]; then
       while IFS= read -r line; do
         log_ts "$line"
       done

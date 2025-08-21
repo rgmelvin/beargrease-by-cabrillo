@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 set -euo pipefail
 
 # ----------------------------------------------------------------------
@@ -276,7 +277,8 @@ if [[ -d "$MOUNT_PATH" ]]; then
 
     if [[ "$DISK_AFTER" != "0" ]]; then
         log_ts "⚠️ Residual disk usage detected at $MOUNT_PATH: $DISK_AFTER"
-        read -p "🧹 Do you want to clear this residual cache? (Y/n) [default: Y]: " confirm
+        printf '🧹 Do you want to clear this residual cache? (Y/n) [default: Y]: ' >&2
+        IFS= read -r confirm
         confirm=${confirm:-Y}
         if [[ "$confirm" =~ ^[Yy]$ ]]; then
             sudo rm -rf "$MOUNT_PATH"
@@ -311,33 +313,41 @@ fi
 if [[ "$VERBOSE" == true ]]; then
     log
     log_ts "📁 VERBOSE MODE: Post-cleanup validator diagnostics"
-    
+
     log_ts "🔍 docker volume ls (showing all current volumes):"
     log_verbose "$(docker volume ls)"
     log
 
     log_ts "🔍 docker volume ls | grep 'validator' (searching for validator volumes):"
-    docker volume ls | grep validator > /dev/null \
-      && log_verbose "$(docker volume ls | grep validator)" \
-      || log_verbose "(No validator volumes matched)"
+    if  MATCHES=$(docker volume ls | grep 'validator'); then
+        log_verbose "$MATCHES"
+    else
+        log_verbose "(No validator volumes matched)"
+    fi
     log
-    
+
     log_ts "🔍 Attempting docker volume inspect on: $VOLUME_NAME"
-    docker volume inspect "$VOLUME_NAME" 2>/dev/null \
-      && log_verbose "$(docker volume inspect "$VOLUME_NAME")" \
-      || log_verbose "(Volume $VOLUME_NAME no longer exists)"
+    if INSPECT_OUT=$(docker volume inspect "$VOLUME_NAME" 2>/dev/null); then
+        log_verbose "$INSPECT_OUT"
+    else
+        log_verbose "(Volume $VOLUME_NAME no longer exists)"
+    fi
     log
 
     log_ts "🔍 Listing former mount path (ls -ld): $MOUNT_PATH"
-    ls -ld "$MOUNT_PATH" 2>/dev/null \
-      && log_verbose "$(ls -ld "$MOUNT_PATH")" \
-      || log_verbose "(Mount path does not exist)"
+    if LS_OUT=$(ls -ld "$MOUNT_PATH" 2>/dev/null); then
+        log_verbose "$LS_OUT"
+    else
+        log_verbose "(Mount path does not exist)"
+    fi
     log
 
     log_ts "🔍 Disk usage at former mount path (du -sh):"
-    du -sh "$MOUNT_PATH" 2>/dev/null \
-      && log_verbose "$(du -sh "$MOUNT_PATH")" \
-      || log_verbose "(Path not found or usage = 0)"
+    if DU_OUT=$(du -sh "$MOUNT_PATH" 2>/dev/null); then
+        log_verbose "$DU_OUT"
+    else
+        log_verbose "(Path not found or usage = 0)"
+    fi
 fi
 
 # ----------------------------------------------------------------------

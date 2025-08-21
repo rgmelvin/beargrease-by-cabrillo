@@ -1,5 +1,5 @@
 # Beargrease: Docker Installation Guide
-*A Transparent Setup for Solana Developers*             
+*A Transparent Setup for Solana Developers*
 
 **Version:** 1.1.0+
 **Maintained by:** Cabrillo! Labs
@@ -518,7 +518,7 @@ sudo apt purge podman
 
 ------
 
-## 
+##
 
 ## 🧩 Appendix A.5 — Check Docker Group Membership
 
@@ -743,7 +743,7 @@ Use the exact output of any error message to search:
 
 - Solana Discord: https://discord.com/invite/solana
 
-  
+
 
   #### 🔚 **Final Advice**
 

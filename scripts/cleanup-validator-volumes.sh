@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 set -euo pipefail
 
 # ----------------------------------------------------------------------
@@ -120,7 +121,7 @@ ci_guard cleanup-validator-volumes.sh
 
 log_ts "🧹 [$(basename "$0")] Starting Beargrease Validator Volume Cleanup"
 
-# ----------------------------------------------------------------------  
+# ----------------------------------------------------------------------
 # 🔍 Step 1: List All Volumes Before Removal
 # ----------------------------------------------------------------------
 
@@ -142,7 +143,7 @@ if [[ $VOLUME_LIST_EXIT -ne 0 ]]; then
 EOF
     exit $EXIT_DOCKER_VOLUME_LIST_FAILED
 fi
-  
+
 if [[ -z "$VOLUME_LIST_OUTPUT" ]]; then
     log_ts "✅ No Docker volumes detected. Nothing to remove."
     exit $EXIT_SUCCESS
@@ -254,7 +255,7 @@ log_verbose_ts "🔍 grep output (post-removal):"
 log_verbose "$FILTERED_OUTPUT_POST"
 
 if [[ $FILTER_EXIT_POST -gt 1 ]]; then
-    log_ts "❌ grep command failed post-removal with exit code: $FILTERED_EXIT_POST"
+    log_ts "❌ grep command failed post-removal with exit code: $FILTER_EXIT_POST"
     log_block <<EOF
 💡 NEXT STEPS:
   1. Verify grep is functional:
@@ -295,7 +296,7 @@ fi
 # 🧪 Step 5: Optional Disk Usage Evidence
 # ----------------------------------------------------------------------
 
-log "" 
+log ""
 log_ts "🧪 Checking disk usage at former validator mount paths (if mount points remain)..."
 
 for V in $FILTERED_OUTPUT; do
@@ -346,7 +347,7 @@ EOF
         log_ts "✅ Mount path no longer exists. Disk space reclaimed for volume $V."
     fi
 done
-  
+
 # ----------------------------------------------------------------------
 # ✅ Completion
 # ----------------------------------------------------------------------

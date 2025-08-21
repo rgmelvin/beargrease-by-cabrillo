@@ -1,5 +1,5 @@
-# beargrease/scripts/diagnostics/check-program-consistency.sh
 #!/usr/bin/env bash
+# (optional)shellcheck shell=bash
 set -euo pipefail
 
 # ----------------------------------------------------------------------
@@ -44,7 +44,11 @@ if [[ -f "$SCRIPTS_ROOT/shared/logging.sh" ]]; then
 else
     # Minimal fallback if running standalone
     log_ts() { printf '%s %s\n' "$(date -u +'%Y-%m-%d %H:%M:%S')" "$*"; }
-    log_verbose_ts() { [[ "${VERBOSE:-false}" == true ]] && log_ts "$@" || true; }
+    log_verbose_ts() {
+        if [[ "${VERBOSE:-false}" == true ]]; then
+             log_ts "$@"
+        fi
+    }
     log_block() { cat; }
 fi
 
@@ -72,7 +76,7 @@ done
 if [[ "$VERBOSE_FLAG" == true ]]; then
     VERBOSE=true            # enable verbose if user passed --verbose to THIS script
 else
-    : "$VERBOSE:=false}"    # if a caller (e.g., run-tests.sh already set VERBOSE=true, keep it; otherwise default false)
+    : "${VERBOSE:=false}"    # if a caller (e.g., run-tests.sh already set VERBOSE=true, keep it; otherwise default false)
 fi
 
 # ---------- Defaults for paths ----------
@@ -127,8 +131,11 @@ if [[ -f "$LIB_RS_PATH" ]]; then
             LIB_RS_PROG_ID="$(printf '%s\n' "$FIRST_DECL_LINE" | sed -E 's/.*"([1-9A-HJ-NP-Za-km-z]{32,44})".*/\1/')"
         fi
     fi
-    [[ -n "$LIB_RS_PROG_ID" ]] && log_verbose_ts "📄 lib.rs declare_id!: ${LIB_RS_PROG_ID}" || \
-    log_verbose_ts "📄 lib.rs declare_id! not found or not parseable in: ${LIB_RS_PATH}"
+    if [[ -n "$LIB_RS_PROG_ID" ]]; then
+        log_verbose_ts "📄 lib.rs declare_id!: ${LIB_RS_PROG_ID}"
+    else
+        log_verbose_ts "📄 lib.rs declare_id! not found or not parseable in: ${LIB_RS_PATH}"
+    fi
 else
     log_verbose_ts "📄 lib.rs not present at: ${LIB_RS_PATH}"
 fi

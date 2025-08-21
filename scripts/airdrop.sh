@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 set -euo pipefail
-
 # ----------------------------------------------------------------------
 # 🐻 airdrop.sh - Beargrease Wallet Airdrop Script
 # ----------------------------------------------------------------------
@@ -197,7 +197,7 @@ EOF
 
   if ! docker exec "$CONTAINER_NAME" \
     solana airdrop "$AMOUNT_SOL" "$WALLET_ADDRESS" --url http://localhost:8899; then
-        
+
     log_ts "❌ Container-based airdrop command failed."
     log_block <<EOF
 💡 NEXT STEPS:

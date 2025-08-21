@@ -1,17 +1,17 @@
 
 
-# Beginner’s Guide for Beargrease v1.1.0  
+# Beginner’s Guide for Beargrease v1.1.0
 
 > ⚠️ **Archived Guide**
-> 
+>
 > This document was part of a prior working draft or release.
-> 
+>
 > Please use the updated version here: [📘 Beginner Guide v1.1.0](../BeginnerGuide.md)
 
 ## Directory Checkout Mode for GitHub CI
 
-**Maintained by:** Cabrillo! Labs  
-**Contact:** [cabrilloweb3@gmail.com](mailto:cabrilloweb3@gmail.com)  
+**Maintained by:** Cabrillo! Labs
+**Contact:** [cabrilloweb3@gmail.com](mailto:cabrilloweb3@gmail.com)
 **GitHub:** [https://github.com/rgmelvin/beargrease-by-cabrillo](https://github.com/rgmelvin/beargrease-by-cabrillo)
 
 ---
@@ -39,15 +39,15 @@ Beargrease in **Directory Checkout Mode** does not require publishing or install
 - You want to **run Solana Anchor tests in GitHub CI** (e.g., via `npm test`, `mocha`, `ts-mocha`, etc.).
 - You want **fast test feedback** in PRs without maintaining your own validator scripts.
 - You want to **avoid opaque GitHub Actions** and understand every part of your test flow.
-- You are testing a project that uses Beargrease as a **side-by-side repo**, e.g.,  
+- You are testing a project that uses Beargrease as a **side-by-side repo**, e.g.,
   `Projects/cabrillo/placebo` and `Projects/cabrillo/beargrease-by-cabrillo`.
 
 ### ❌ You should not use this guide if:
 
-- You are running tests **manually on your development machine**.  
+- You are running tests **manually on your development machine**.
   ➤ Instead, use the [original Beginner Guide for Beargrease Local Mode](./BeginnerGuide.md).
 
-- You need a **published GitHub Action from the Marketplace**.  
+- You need a **published GitHub Action from the Marketplace**.
   ➤ This feature was postponed. It is planned for a future version (`v2.x.x`) with full plug-and-play support.
 
 ---

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 # ----------------------------------------------------------------------
 # 🐻 fallback_log_verbose_ts.sh - Beargrease Logging Fallback Module
 # ----------------------------------------------------------------------

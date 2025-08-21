@@ -1,0 +1,7 @@
+external-sources=true
+source-path=SCRIPTDIR
+source-path=SCRIPTDIR/shared
+source-path=SCRIPTDIR/..
+source-path=SCRIPTDIR/../scripts/shared
+# If any file ever sources "../../x", also add:
+# source-path=SCRIPTDIR/../..

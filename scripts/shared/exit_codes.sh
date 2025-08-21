@@ -71,6 +71,10 @@ readonly BEARGREASE_EXIT_CODES_LOADED
 : "${EXIT_WALLET_CLEANUP_FAILED:=39}"               # CI wallet cleanup failed
 : "${EXIT_TEST_COMMAND_UNRESOLVED:=40}"             # No test command could be resolved
 
+# Optional control/safety exits (still non-fatal in some flows)
+: "${EXIT_CI_GUARD:=24}"                            # local-only script skipped in CI (guard)
+: "${EXIT_SHARED_MODULE_DIRECT:=41}"                # A shared module was executed directly
+
 # ----------------------------------------------------------------------
 # 🐳 Docker Lifecycle & volume ops (50-69)
 # ----------------------------------------------------------------------
@@ -129,6 +133,7 @@ EXIT_WALLET_NOT_FOUND EXIT_WALLET_SETUP_FAILED EXIT_ANCHOR_TOML_MISSING EXIT_WAL
 EXIT_SHARED_MODULE_MISSING EXIT_VERSION_METADATA_MISSING EXIT_VALIDATOR_SHUTDOWN_FAILED \
 EXIT_DEPENDENCY_MISSING EXIT_DIAGNOSTICS_FAILED EXIT_VOLUME_CLEANUP_FAILED \
 EXIT_WALLET_CLEANUP_FAILED EXIT_TEST_COMMAND_UNRESOLVED \
+EXIT_CI_GUARD EXIT_SHARED_MODULE_DIRECT \
 EXIT_DOCKER_DOWN_FAILURE EXIT_DOCKER_UP_FAILURE \
 EXIT_DOCKER_VOLUME_LIST_FAILED EXIT_VOLUME_FILTER_GREP_FAILED EXIT_DOCKER_VOLUME_REMOVE_FAILED \
 EXIT_DOCKER_VOLUME_LIST_POST_FAILED EXIT_VOLUME_FILTER_POST_GREP_FAILED \

@@ -1,9 +1,9 @@
 Beargrease Beginner Guide (Local Mode v1.0 - v1.1)
 =================================
 > ⚠️ **Archived Guide**
-> 
+>
 > This document was part of a prior working draft or release.
-> 
+>
 > Please use the updated version here: [📘 Beginner Guide v1.1.0](../BeginnerGuide.md)
 
 > ⚠️ **Notice: Two Modes of Use**
@@ -13,7 +13,7 @@ Beargrease Beginner Guide (Local Mode v1.0 - v1.1)
 >
 > If you are using Beargrease for **GitHub CI**, please refer instead to the new companion document:
 >
-> 👉 **[Beginner’s Guide to v1.1.0 Directory Checkout Mode for CI](./BeginnerGuide-CI.md)**  
+> 👉 **[Beginner’s Guide to v1.1.0 Directory Checkout Mode for CI](./BeginnerGuide-CI.md)**
 >
 > The two guides are complementary but distinct. Follow the one that matches your environment.
 
@@ -325,7 +325,7 @@ jq -- version
 
 👀 **You should see something like**:
 
-```bash 
+```bash
 jq-1.6
 ```
 
@@ -344,7 +344,7 @@ Beargrease is stored in a public GitHub repository. In this step, you'll create 
 
 🧠 **Why this matters**: You'll be adding Beargrease scripts into your own projects later, so having a clean and well-organized workspace helps avoid path confusion.
 
- 
+
 
 ### 2.1: Create a Working Directory
 
@@ -395,7 +395,7 @@ Projects/
             ├── airdrop.sh
             └── wait-for-validator.sh
 
- 
+
 
 ### Step 2 is complete. You are now ready to clone the test project that will use these scripts.
 
@@ -422,7 +422,7 @@ cd ~/Projects/cabrillo
 
 This is the same folder you created in Step 2.1. If you're not sure, go back and verify the folder structure.
 
- 
+
 
 ### 🧭 Step 3.2 --- Clone `Placebo`
 
@@ -473,7 +473,7 @@ Step 4: Copy Beargrease Scripts into *placebo*
 
 To use Beargrease with the *placebo* test project, you need to copy the Beargrease script directory into *placebo*. These scripts will control the validator, fund your test wallets, update your deployed program ID, and execute your tests.
 
- 
+
 
 ### 🧭 Step 4.1 --- Create the **scripts/** Directory in Placebo
 
@@ -603,7 +603,7 @@ solana-keygen new --outfile .ledger/wallets/test-user.json
 This creates a new keypair and saves it as `test-user.json`.
 
 ::: tip
-`scripts/airdrop.sh` is a container-aware, interactive script.  
+`scripts/airdrop.sh` is a container-aware, interactive script.
 It guides you through SOL airdrops with input validation, safe defaults, and fallback to local or Docker mode - no guesswork required.
 :::
 
@@ -618,8 +618,8 @@ includes the *test runner* configuration.
 Look for (or add) the following section:
 
 ```json
-"scripts": { 
-"test": "ts-mocha -p ./tsconfig.json -t 1000000 'tests/**/*.ts'" 
+"scripts": {
+"test": "ts-mocha -p ./tsconfig.json -t 1000000 'tests/**/*.ts'"
 }
 ```
 
@@ -672,7 +672,7 @@ This is the default launch mode. Beargrease will:
 
 7. Shut down the validator cleanly
 
-   
+
 
 #### 6.2: Choose a Test Runner (Optional)
 
@@ -842,7 +842,7 @@ You now have:
 
 - A fully functional local Solana validator environment.
 
-  
+
 
 ➡️ Continue to: **Part II --- Exploring Advanced Usage**
 
@@ -921,7 +921,7 @@ This script coordinates the entire test run. It:
 
 - Shuts down the validator (via `shutdown-validator.sh`)
 
-  
+
 
 #### 8.2 Beargrease Supporting Scripts
 
@@ -1048,7 +1048,7 @@ CI automatically:
 
 - Keeps your project reliable and collaboration-friendly.
 
-  
+
 
 GitHub Actions provides a free, cloud-based environment to run this.
 
@@ -1115,7 +1115,7 @@ To run Beargrease in CI, your repository must include:
 
 - TypeScript tests (optional).
 
-  
+
 
 CI Environment Notes
 --------------------
@@ -1128,7 +1128,7 @@ CI Environment Notes
 
 - You can add caching later for faster runs.
 
-  
+
 
 Success Case
 ------------
@@ -1189,7 +1189,7 @@ This section walks you through everything you need to know to:
 
 - Use them in GitHub Actions securely.
 
-  
+
 
 Step 1: Create Multiple Wallets
 -------------------------------
@@ -1305,10 +1305,10 @@ Go to:
 -   Create secrets:
 
     - *ALICE\_WALLET*
-    
+
     - *BOB\_WALLET*
-    
-      
+
+
 
 Paste the contents of each *\*-secret.txt* file.
 
@@ -1348,7 +1348,7 @@ Multi-wallet testing is essential for serious Solana applications. Beargrease wa
 
 - Use GitHub Secrets for secure automation.
 
-  
+
 
 🧪 You can extend this approach to 3, 5, or 20 wallets as needed. The funding and access model remains the same.
 
@@ -1362,7 +1362,7 @@ Multi-wallet testing is essential for serious Solana applications. Beargrease wa
 
 - Review test logs for anchor errors (e.g., constraint violations).
 
-  
+
 
 Beargrease will test what you teach it to test. Multi-wallet workflows are just another script away.
 
@@ -1428,7 +1428,7 @@ This section helps users simulate existing on-chain state by preloading accounts
 
 - Running integration tests against known state.
 
-  
+
 
 #### Why preload state?
 
@@ -1510,7 +1510,7 @@ You can use multiple *\--account* flags to preload more accounts.
 
 - Consider writing a *prepare-ledger.sh* script that generates state on demand.
 
-  
+
 
 ### Final Thoughts
 
@@ -1537,10 +1537,10 @@ Here's what happens when you run:
 
 1.  **Beargrease launches a Solana validator in Docker**
     -   A local, isolated blockchain with full SPL token support
-    
+
 2.  **Beargrease funds all wallets in *.ledger/wallets/* with SOL**
     -   Ensures your test users (like *alice.json*, *bob.json*) have SOL to pay fees
-    
+
 3.  **Beargrease builds and deploys your Anchor program**
 
 4.  **Beargrease detects your test runner (*yarn* or *anchor*) and runs your tests**
@@ -1690,7 +1690,7 @@ Beargrease ensures that `.ledger/wallets/alice.json` and `bob.json` are present 
 
 - Use *describe.only()* and *it.only()* to isolate failing SPL tests
 
-  
+
 
 ### Run It All Together
 
@@ -1714,7 +1714,7 @@ See:
 
 - **Appendix B.7** --- Examining Beargrease test logs
 
-  
+
 
 ### 📧 Support
 
@@ -1851,7 +1851,7 @@ describe("web3.js integration", () => {
 
     const tx = new Transaction().add(ix);
     const sig = await sendAndConfirmTransaction(connection, tx, [user]);
-    
+
     expect(sig).to.be.a("string");
 
   });
@@ -2170,7 +2170,7 @@ docker ps -a \| grep beargrease-validator
 
 - 📅 **STATUS: Up** → Validator is running
 
-  
+
 
 -   ❌ **Exited** or no output → Validator failed to start
 
@@ -2181,7 +2181,7 @@ docker ps -a \| grep beargrease-validator
 If the validator did not start:
 
 -   Confirm Docker is installed and running.
-- Pull the image manually: 
+- Pull the image manually:
 
   ```bash
   docker pull solanalabs/solana
@@ -2194,7 +2194,7 @@ If the validator did not start:
 
   🧪 **See:** Appendix B.2 --- Troubleshooting Validator Startup
 
-  
+
 
 ❌ Failure: \"*No wallet found*\" or keypair error
 -------------------------------------------------
@@ -2281,7 +2281,7 @@ If *jq* is missing:
 
   🧪 **See:** Appendix B.5 --- jq or Program ID Script Errors
 
-  
+
 
 ❌ Failure: Yarn or Anchor Test Does Not Run
 -------------------------------------------
@@ -2298,7 +2298,7 @@ echo \$TEST\_RUNNER
 
 Should be either *anchor* or *yarn*.
 
-➤ If using *yarn*, confirm: 
+➤ If using *yarn*, confirm:
 
 ```bash
 yarn test
@@ -2382,7 +2382,7 @@ This usually points to one of the following:
 
 - The Docker image is missing or was not pulled.
 
-  
+
 
 ### 🔧 Fix: Follow these steps in sequence to isolate and resolve the issue.
 
@@ -2436,7 +2436,7 @@ Look for lines indicating:
 
 - Exited with status 1.
 
-  
+
 
 #### 4. Pull the Validator Image Manually
 
@@ -2609,7 +2609,7 @@ These messages typically indicate one of the following:
 
 - The public key of the wallet being funded does not match any active account on the validator.
 
-  
+
 
 ### 🔧 Diagnostic Steps
 
@@ -2712,7 +2712,7 @@ If the wallet is present, the validator is running, and you\'re still getting er
 
 - Add debug output to the script (e.g., *set -x* at the top) and re-run to see detailed steps.
 
-  
+
 
 🌟 Once the wallet is funded successfully, Beargrease will continue to build and deploy your program.
 
@@ -2772,7 +2772,7 @@ Could not find directory of OpenSSL installation
 
 🤔 **Meaning**: Anchor uses Rust crates that depend on system libraries (especially for networking and cryptography).
 
-🔧 **Fix** (Debian/Ubuntu): 
+🔧 **Fix** (Debian/Ubuntu):
 
 ```bash
 sudo apt update
@@ -2807,7 +2807,7 @@ error\[E0308\]: mismatched types
 
 - Anchor/Rust errors typically include a file name and line number. Open the file and inspect the issue.
 
-- If the problem isn\'t obvious, try running: 
+- If the problem isn\'t obvious, try running:
 
   ```bash
   cargo check
@@ -2820,20 +2820,20 @@ This gives a faster readout of compiler problems without doing a full build.
 🚀 Success Case
 --------------
 
-🧸 You run: 
+🧸 You run:
 
 ```bash
 anchor build
 ```
 
-👀 You see: 
+👀 You see:
 
 ```none
 Building [programs/your_project_name]...
 Program ID: <YourPublicKeyHere>
 ```
 
-**To deploy this program:** 
+**To deploy this program:**
 
 ```bash
 anchor deploy
@@ -2887,7 +2887,7 @@ The deploy phase is attempting to upload your Anchor program to the validator an
 
 - The *programId* file path is incorrect.
 
-  
+
 
 ### 🔧 Troubleshooting Checklist
 
@@ -2989,7 +2989,7 @@ If **anchor deploy** fails:
 
 5. If needed, rebuild or refactor to reduce program size.
 
-   
+
 
 🔄 Then:
 
@@ -3032,7 +3032,7 @@ This will:
 
 - Run the test suite.
 
-  
+
 
 Step 2: Scroll to the Test Output Section
 -----------------------------------------
@@ -3059,7 +3059,7 @@ This is your primary debugging information. Identify:
 -   Which file is failing.
 -   Which specific test case is failing.
 -   The nature of the failure (e.g., Anchor error, assertion failure, thrown exception)
--   
+-
 
 Step 3: Understand Common Errors
 --------------------------------
@@ -3070,7 +3070,7 @@ Beargrease test failures often originate from one of these sources:
 
 ##### ⚠️ Constraint Errors
 
-**Error:** 
+**Error:**
 
 ```
 expected success but got anchor error: ConstraintSeeds
@@ -3084,13 +3084,13 @@ expected success but got anchor error: ConstraintSeeds
 
 ##### ❌ Assertion Failures
 
-**Error:** 
+**Error:**
 
 ```
 expected 1 to equal 0
 ```
 
-🤔 **Meaning:**  The test logic expected something different from what was returned. 
+🤔 **Meaning:**  The test logic expected something different from what was returned.
 
 🔧 **Fix:** Review the logic of your test case, and check if your program behaved as expected.
 
@@ -3098,7 +3098,7 @@ expected 1 to equal 0
 
 ### 🚫 Account Not Found / Program Not Initialized
 
-**Error:** 
+**Error:**
 
 ```
 Account does not exist
@@ -3127,7 +3127,7 @@ This can show:
 
 - Log messages emitted by your program (via *msg!()* macro).
 
-  
+
 
 Step 5: Debug, Edit, and Retry
 ------------------------------
@@ -3161,7 +3161,7 @@ And edit your *package.json* test script to:
 
 - Rebuild everything cleanly with *anchor build*.
 
-  
+
 
 Once your test passes, your local program deployment and test logic are confirmed working.
 
@@ -3222,7 +3222,7 @@ From the root of your project:
 
 8.  `./scripts/beargrease/shutdown-validator.sh`
 
-   
+
 
    Notes and Gotchas
    -----------------
@@ -3230,14 +3230,14 @@ From the root of your project:
 
 -   **`start-validator.sh`**: Will fail silently if Docker image isn\'t pulled. Manually run *`docker pull solanalabs/solana`* first if
     unsure.
-    
+
 - **`wait-for-validator.sh`**: Uses *curl* to check *localhost:8899*. Make sure nothing else is blocking that port.
 
 - **`fund-wallets.sh`**: Iterates over all *\*.json* files in *.ledger/wallets/* and airdrops 2 SOL to each.
 
 - **`update-program-id.sh`**: Relies on *jq*. Make sure jq is installed.
 
-  
+
 
 Customization Tips
 ------------------
@@ -3248,7 +3248,7 @@ Customization Tips
 
 - You can add logging or export environment variables to control script behavior.
 
-  
+
 
 Success
 -------
@@ -3282,7 +3282,7 @@ A few essential tasks must be handled carefully:
 
 - Test output must be visible for debugging.
 
-  
+
 
 This guide walks you through a clean, professional setup.
 
@@ -3462,20 +3462,20 @@ Final Notes
 -----------
 
 -   You may want to pin to exact versions of Solana, Anchor, or Node.js to avoid unexpected breakage.
-    
+
 -   Add more secrets for additional wallets (e.g., *ALICE\_KEYPAIR*, *BOB\_KEYPAIR*) as needed.
-    
+
 -   Logs are available per step in the GitHub Actions UI. Use *set -x* in scripts for full trace output.
-    
+
 -   To troubleshoot issues, refer to:
 
     - B.2 --- Troubleshooting Validator Startup
-    
+
     - B.3 --- Wallet Not Found
-    
+
     - B.5 --- *jq* or Program ID Errors
-    
-      
+
+
 
 Summary
 -------
@@ -3521,13 +3521,13 @@ Table 1: Summary of the capabilities, limitations, and audience fit for Beargrea
 
 #### 1. **Beargrease vs. anchor test**
 
-Anchor's built-in test runner is useful for simple program tests but lacks validator transparency, multi-wallet support, and extensibility. 
+Anchor's built-in test runner is useful for simple program tests but lacks validator transparency, multi-wallet support, and extensibility.
 
 Beargrease complements anchor test by offering full control and easy CI deployment.
 
 #### 2. **Beargrease vs. ad hoc custom scripts**
 
-Many teams end up writing their own validator/test harnesses. 
+Many teams end up writing their own validator/test harnesses.
 
 Beargrease gives you a structured, debug-friendly, shareable alternative without sacrificing transparency.
 
@@ -3539,7 +3539,7 @@ Beargrease bridges the gap from toy projects to full-stack real-world applicatio
 
 #### 4. **Beargrease vs. internal tools**
 
-Larger teams often build their own CI/test infrastructure. These tend to be opaque, undocumented, and team-specific. 
+Larger teams often build their own CI/test infrastructure. These tend to be opaque, undocumented, and team-specific.
 
 Beargrease offers 90% of the power with none of the overhead --- and it's open source.
 
@@ -3642,7 +3642,7 @@ Beargrease encourages good structure that maps directly to Amman's expectations:
 
 ### ✅ Final Thought
 
-Beargrease gives you real-world control without hidden layers. Amman adds optional complexity when you need deeper introspection or long-lived test state. 
+Beargrease gives you real-world control without hidden layers. Amman adds optional complexity when you need deeper introspection or long-lived test state.
 
 Use what matches your current phase — and if you ever reach for more, know that Beargrease has already prepared you to take that next step with confidence.
 

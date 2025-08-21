@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 set -euo pipefail
 
 # ----------------------------------------------------------------------
@@ -17,7 +18,7 @@ set -euo pipefail
 # Offers actionable next steps where automation cannot resolve an issue.
 #
 # ❗ LOCAL-ONLY script. Exits immediately in CI environments.
-# 
+#
 # Maintainer: Cabrillo Labs, Ltd. 2025
 # License: MIT
 # Source: https://github.com/rgmelvin/beargrease-by-cabrillo
@@ -258,7 +259,7 @@ EOF
     # ----------------------------------------------------------------------
 
     log_ts "⏳ Waiting for airdrop to finalize..."
-    
+
     for i in {1..10}; do
         BALANCE_OUTPUT=$(solana balance -k "$WALLET_PATH" --url "$RPC_URL" 2>&1)
         BALANCE_SOL=$(echo "$BALANCE_OUTPUT" | awk '{print $1}')

@@ -1,4 +1,4 @@
-#  <img src="Images/CabrilloIcon.png" alt="CabrilloIcon" width="75" />Cabrillo Labs 
+#  <img src="Images/CabrilloIcon.png" alt="CabrilloIcon" width="75" />Cabrillo Labs
 
 # <img src="Images/BeargreaseIcon.png" alt="BeargreaseIcon" width="75" />Beargrease Shell Script Protocol and Style Guide
 

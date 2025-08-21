@@ -2,7 +2,7 @@ services:
   solana-test-validator:
     image: solanalabs/solana:v1.18.11
     container_name: solana-test-validator
-    command: 
+    command:
       - solana-test-validator
       - --ledger
       - /root/ledger

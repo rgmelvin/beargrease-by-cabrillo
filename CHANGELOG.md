@@ -40,7 +40,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Linter Version:** `v0.1.0`
 - **Scope:** Linter only.
 - **Ready to park pending full Beargrease script finalization.**
-- 
+-
 
 ## [Beargrease v1.1.0] - 2025-07-02
 

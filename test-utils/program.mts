@@ -5,8 +5,8 @@ import path from "path";
 
 /**
  * Dynamically loads and returns a Program instance for the given Anchor program.
- * @param programName 
- * 
+ * @param programName
+ *
  */
 
 export async function getProgram(programName: string): Promise<Program<Idl>> {
